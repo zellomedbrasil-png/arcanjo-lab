@@ -88,16 +88,19 @@ function LinhaExame({ item, marcado, onToggle }: { item: ItemGuia; marcado: bool
  * Prévia de uma guia montada (protocolo ou painel): exames por grupo, com código,
  * valor, marcação e total, antes de ir para a seleção. Montar com `key` da origem:
  * trocar a origem recomeça as marcações do zero. `aoAplicar` roda depois de
- * "Usar esta guia" ou "Somar à seleção".
+ * "Usar esta guia" ou "Somar à seleção". `semTabela` (Particular/SADT): exame
+ * adicionado entra sem código, valor nem aviso de fora da tabela.
  */
 export default function PreviaGuia({
   guia,
   convenio,
   aoAplicar,
+  semTabela = false,
 }: {
   guia: GuiaMontada;
   convenio: ConvenioProtocolo;
   aoAplicar?: () => void;
+  semTabela?: boolean;
 }) {
   const examesSelecionados = useAppStore((s) => s.examesSelecionados);
   const setExamesSelecionados = useAppStore((s) => s.setExamesSelecionados);
@@ -128,16 +131,16 @@ export default function PreviaGuia({
 
   const adicionar = (nome: string) => {
     const e = CATALOGO.find((x) => x.nome === nome);
-    const codigo = e ? (convenio === 'ISSEC' ? e.codIssec : e.codIpm) : '';
+    const codigo = e && !semTabela ? (convenio === 'ISSEC' ? e.codIssec : e.codIpm) : '';
     setExtras((xs) => [
       ...xs,
       {
         exame: nome,
         grupo: 'Adicionados',
         codigo,
-        valor: PRECOS_EXAMES[nome]?.[convenio],
+        valor: semTabela ? undefined : PRECOS_EXAMES[nome]?.[convenio],
         marcado: true,
-        alertas: codigo ? [] : [`Fora da tabela ${convenio}.`],
+        alertas: codigo || semTabela ? [] : [`Fora da tabela ${convenio}.`],
       },
     ]);
     setBusca('');
@@ -200,7 +203,7 @@ export default function PreviaGuia({
                   {formatExamNameForDisplay(e.nome)}
                 </span>
                 <span className="text-[10px] text-neutral-text-muted">
-                  {(convenio === 'ISSEC' ? e.codIssec : e.codIpm) || `fora da tabela ${convenio}`}
+                  {semTabela ? '' : (convenio === 'ISSEC' ? e.codIssec : e.codIpm) || `fora da tabela ${convenio}`}
                 </span>
               </button>
             ))}

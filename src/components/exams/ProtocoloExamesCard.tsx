@@ -3,11 +3,12 @@ import { useAppStore } from '../../store/useAppStore';
 import { ESPECIALIDADES, type ConvenioProtocolo, type TipoConsulta } from '../../data/protocolosExames';
 import { lerIdade, montarGuiaExames, type ContextoGuia } from '../../utils/montarGuiaExames';
 import PreviaGuia, { Segmentado } from './PreviaGuia';
+import type { Convenio } from '../../types';
 
 /** Guia do protocolo para um contexto; a `key` do contexto recomeça as marcações. */
 function PreviaProtocolo({ ctx, idade }: { ctx: ContextoGuia; idade?: number }) {
   const guia = useMemo(() => montarGuiaExames(ctx, idade), [ctx, idade]);
-  return <PreviaGuia guia={guia} convenio={ctx.convenio} />;
+  return <PreviaGuia guia={guia} convenio={ctx.convenio} semTabela={ctx.semTabela} />;
 }
 
 /**
@@ -24,10 +25,12 @@ export default function ProtocoloExamesCard() {
   const pacienteIdade = useAppStore((s) => s.pacienteIdade);
   const setPaciente = useAppStore((s) => s.setPaciente);
 
-  const conv: ConvenioProtocolo | null = convenio === 'ISSEC' || convenio === 'IPM' ? convenio : null;
-  const ctx = useMemo<ContextoGuia | null>(
-    () => (conv ? { area: especialidade, consulta: tipoConsulta, sexo: genero, convenio: conv } : null),
-    [especialidade, tipoConsulta, genero, conv]
+  // Particular e SADT não têm tabela: usam o protocolo base (ISSEC), sem códigos nem exclusões.
+  const semTabela = convenio === 'PARTICULAR' || convenio === 'SADT';
+  const conv: ConvenioProtocolo = convenio === 'IPM' ? 'IPM' : 'ISSEC';
+  const ctx = useMemo<ContextoGuia>(
+    () => ({ area: especialidade, consulta: tipoConsulta, sexo: genero, convenio: conv, semTabela }),
+    [especialidade, tipoConsulta, genero, conv, semTabela]
   );
   const idade = lerIdade(pacienteIdade);
 
@@ -59,24 +62,26 @@ export default function ProtocoloExamesCard() {
           onChange={(v) => setPaciente({ genero: v })}
           destaque={pacienteNome.trim() ? undefined : 'confirme'}
         />
-        <Segmentado<ConvenioProtocolo>
+        <Segmentado<Convenio>
           rotulo="Convênio"
           opcoes={[
             { id: 'ISSEC', nome: 'ISSEC' },
             { id: 'IPM', nome: 'IPM' },
+            { id: 'SADT', nome: 'SADT' },
+            { id: 'PARTICULAR', nome: 'Particular' },
           ]}
-          valor={conv}
+          valor={convenio}
           onChange={(v) => setPaciente({ convenio: v })}
         />
       </div>
 
-      {ctx ? (
-        <PreviaProtocolo key={`${ctx.area}-${ctx.consulta}-${ctx.sexo}-${ctx.convenio}`} ctx={ctx} idade={idade} />
-      ) : (
-        <p className="px-4 pb-4 text-xs text-neutral-text-muted">
-          Os protocolos existem para ISSEC e IPM. Escolha um dos dois para montar a guia.
+      {semTabela && (
+        <p className="px-4 pb-3 text-[11px] text-neutral-text-muted">
+          {convenio === 'SADT' ? 'SADT' : 'Particular'} não tem tabela própria: a guia usa o protocolo base, sem código nem valor, e nenhum exame fica de fora.
         </p>
       )}
+
+      <PreviaProtocolo key={`${ctx.area}-${ctx.consulta}-${ctx.sexo}-${ctx.convenio}-${semTabela}`} ctx={ctx} idade={idade} />
     </section>
   );
 }

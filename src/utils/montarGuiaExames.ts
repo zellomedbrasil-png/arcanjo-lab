@@ -18,7 +18,10 @@ export interface ContextoGuia {
   area: Especialidade;
   consulta: TipoConsulta;
   sexo: SexoProtocolo;
+  /** Convênio cujo protocolo serve de base (ISSEC/IPM, ou ISSEC para quem não tem tabela). */
   convenio: ConvenioProtocolo;
+  /** Particular/SADT: sem tabela própria, então nenhum exame fica de fora, sem código nem valor. */
+  semTabela?: boolean;
 }
 
 export interface ItemGuia {
@@ -75,7 +78,9 @@ export function lerIdade(texto: string): number | undefined {
  * e valor no convênio, alertas de código a conferir e de fora da tabela. Exame
  * fora da tabela vem desmarcado, porque não seria pago.
  */
-function itemDaGuia(exame: string, convenio: ConvenioProtocolo): ItemGuia {
+function itemDaGuia(exame: string, convenio: ConvenioProtocolo, semTabela = false): ItemGuia {
+  // Particular/SADT: sem tabela, então sem código, valor ou exclusão por "fora da tabela".
+  if (semTabela) return { exame, grupo: GRUPO_DO_EXAME[exame] ?? 'Outros', codigo: '', marcado: true, alertas: [] };
   const codigo = codigoNo(exame, convenio);
   const alertas: string[] = [];
   for (const c of CODIGOS_A_CONFERIR) {
@@ -166,7 +171,7 @@ export function montarGuiaExames(ctx: ContextoGuia, idade?: number): GuiaMontada
     }
 
     itens.push({
-      ...itemDaGuia(exame, ctx.convenio),
+      ...itemDaGuia(exame, ctx.convenio, ctx.semTabela),
       condicional: criterio?.condicional,
       nota: criterio?.nota,
       foraDaFaixa,
@@ -175,7 +180,7 @@ export function montarGuiaExames(ctx: ContextoGuia, idade?: number): GuiaMontada
   };
 
   for (const exame of pedidos) {
-    if (codigoNo(exame, ctx.convenio)) {
+    if (ctx.semTabela || codigoNo(exame, ctx.convenio)) {
       incluir(exame);
       continue;
     }
