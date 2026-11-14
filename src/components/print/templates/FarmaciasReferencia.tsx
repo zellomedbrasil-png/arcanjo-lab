@@ -1,16 +1,14 @@
-import qrLaSalute from '../../../assets/farmacias/la-salute.png';
-import qrMeicosFarma from '../../../assets/farmacias/meicos-farma.png';
+import qrFarmaFormula from '../../../assets/farmacias/farma-formula.png';
 
 /**
- * Farmácias de manipulação no rodapé da receita manipulada de 1 via — SÓ nela.
+ * Farmácia de manipulação no rodapé da receita manipulada de 1 via — SÓ nela.
  * Não usar na receita simples nem nas de 2 vias: o paciente de remédio comum
  * não deve ver farmácia de manipulação na folha.
- * Os QR Codes são os arquivos entregues pelas farmácias, só recortados ao redor:
+ * O QR Code é o arquivo entregue pela farmácia, só recortados ao redor:
  * nada de gerar de novo. Abaixo de ~24 mm o celular começa a errar a leitura.
  */
 const FARMACIAS = [
-  { nome: 'LA SALUTÉ', whatsapp: '(85) 99121-5119', qr: qrLaSalute },
-  { nome: 'MEICOS FARMA', whatsapp: '(41) 9819-5551', qr: qrMeicosFarma },
+  { nome: 'FARMAFÓRMULA', whatsapp: '(85) 98222-6608', qr: qrFarmaFormula },
 ];
 
 export default function FarmaciasReferencia({ qrMm = 27 }: { qrMm?: number }) {
@@ -27,7 +25,7 @@ export default function FarmaciasReferencia({ qrMm = 27 }: { qrMm?: number }) {
           marginBottom: '1.5mm',
         }}
       >
-        Farmácias de referência — consulte disponibilidade
+        Farmácia de referência — consulte disponibilidade
       </p>
 
       <div style={{ display: 'flex' }}>
