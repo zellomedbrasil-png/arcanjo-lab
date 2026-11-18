@@ -5,7 +5,7 @@ import type { UnidadeDose } from '../data/ativosManipulados';
 import type { ComponenteFormula, FormaFarmaceutica, FormulaManipulada } from '../data/formulasManipuladas';
 import { formulaExige2Vias } from '../data/formulasManipuladas';
 
-export type ModoEntradaManipulado = 'MONTADOR' | 'TEXTO_LIVRE';
+export type ModoEntradaManipulado = 'MONTADOR' | 'TEXTO_LIVRE' | 'COLAR_IA';
 
 /** Uma fórmula já adicionada à receita atual, com componentes editáveis. */
 export interface FormulaNaReceita {
@@ -39,6 +39,8 @@ interface ManipuladosState {
   setPacienteManipulado: (dados: Partial<ManipuladosState>) => void;
   addFormulaVazia: () => void;
   addFormulaDaBiblioteca: (formula: FormulaManipulada) => void;
+  /** Fórmula já estruturada (vinda da IA) entra direto na receita. */
+  addFormulaPronta: (formula: Omit<FormulaNaReceita, 'id' | 'observacoes'> & { observacoes?: string }) => void;
   updateFormula: (id: string, dados: Partial<Omit<FormulaNaReceita, 'id'>>) => void;
   removeFormula: (id: string) => void;
   addComponente: (formulaId: string, componente: ComponenteFormula) => void;
@@ -119,6 +121,20 @@ export const useManipuladosStore = create<ManipuladosState>()(
               quantidade: formula.quantidade,
               posologia: formula.posologia,
               observacoes: '',
+            },
+          ],
+          lastSavedAt: touch(),
+        })),
+
+      addFormulaPronta: (formula) =>
+        set((state) => ({
+          formulas: [
+            ...state.formulas,
+            {
+              ...formula,
+              id: crypto.randomUUID(),
+              componentes: formula.componentes.map((c) => ({ ...c })),
+              observacoes: formula.observacoes ?? '',
             },
           ],
           lastSavedAt: touch(),

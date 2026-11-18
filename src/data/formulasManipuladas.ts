@@ -19,9 +19,10 @@
 import type { UnidadeDose } from './ativosManipulados';
 import { getAtivo, exige2Vias } from './ativosManipulados';
 
-export type AreaFormula = 'GERIATRIA' | 'LONGEVIDADE' | 'GASTRO';
+export type AreaFormula = 'ARCANJO' | 'GERIATRIA' | 'LONGEVIDADE' | 'GASTRO';
 
 export const AREA_INFO: Record<AreaFormula, string> = {
+  ARCANJO: 'Arcanjo Lab',
   GERIATRIA: 'Geriatria',
   LONGEVIDADE: 'Longevidade',
   GASTRO: 'Gastroenterologia',
@@ -81,9 +82,106 @@ export interface FormulaManipulada {
   /** Diretriz ou corpo de evidência que sustenta a fórmula. */
   referencias: string[];
   alertas?: string[];
+  /** Fórmula da casa (Arcanjo Lab Manipulados): aparece em destaque no topo. */
+  principal?: boolean;
 }
 
 export const FORMULAS: FormulaManipulada[] = [
+  // ═══ ARCANJO LAB — FÓRMULAS DA CASA ═════════════════════════════════════
+  // As três principais da prática. Doses são POR TOMADA (5 gotas, 2 cápsulas, 1 sachê).
+  {
+    id: 'arcanjo-gotas-essenciais',
+    nome: 'Gotas Essenciais Vitaminas',
+    area: 'ARCANJO',
+    principal: true,
+    indicacao: 'Suporte à imunidade, metabolismo energético, saúde neurológica e equilíbrio metabólico',
+    forma: 'SOLUCAO_ORAL',
+    componentes: [
+      { ativoId: 'vitamina-d', dose: 2000, unidade: 'UI' },
+      { ativoId: 'metilcobalamina', dose: 1000, unidade: 'mcg' },
+      { ativoId: 'metilfolato', dose: 400, unidade: 'mcg' },
+      { ativoId: 'biotina', dose: 5, unidade: 'mg' },
+      { ativoId: 'cromo-quelado', dose: 200, unidade: 'mcg' },
+    ],
+    quantidade: '1 frasco de 30 mL',
+    posologia: 'Pingar 5 gotas sob a língua, 1 vez ao dia, de manhã ou no almoço, junto a uma refeição com gordura. Cada 5 gotas contêm a composição acima.',
+    evidencia: 'MODERADA',
+    racional:
+      'Formas ativas (metilcobalamina, metilfolato) dispensam conversão e cobrem usuários de metformina e IBP, que perdem B12. D3 2.000 UI é dose de manutenção segura sem dosagem prévia. Cromo quelado tem efeito modesto na glicemia e na compulsão por doce. O ganho real é maior em quem tem deficiência documentada.',
+    referencias: [
+      'Endocrine Society — vitamina D (2024)',
+      'Revisões de B12 em usuários de metformina e IBP',
+      'Meta-análises de cromo em controle glicêmico',
+    ],
+    alertas: [
+      'Biotina 5 mg interfere em TSH, T4 livre e troponina: suspender 72 h antes de exames.',
+      'Dosar B12 antes de repor folato isolado.',
+      'Confirmar com a farmácia a viabilidade de 5 mg de biotina em 5 gotas.',
+    ],
+  },
+  {
+    id: 'arcanjo-equilibrio-noturno',
+    nome: 'Equilíbrio Noturno & Microbiota',
+    area: 'ARCANJO',
+    principal: true,
+    indicacao: 'Equilíbrio da microbiota intestinal, suporte ao eixo intestino-cérebro e melhora da qualidade do sono',
+    forma: 'CAPSULA',
+    componentes: [
+      { ativoId: 'lactobacillus-plantarum', dose: 5000000000, unidade: 'UFC' },
+      { ativoId: 'lactobacillus-reuteri', dose: 3000000000, unidade: 'UFC' },
+      { ativoId: 'bifidobacterium-longum', dose: 5000000000, unidade: 'UFC' },
+      { ativoId: 'bifidobacterium-infantis', dose: 3000000000, unidade: 'UFC' },
+      { ativoId: 'melatonina', dose: 210, unidade: 'mcg' },
+      { ativoId: 'passiflora', dose: 250, unidade: 'mg' },
+      { ativoId: 'magnesio-dimalato', dose: 150, unidade: 'mg' },
+    ],
+    quantidade: '60 cápsulas',
+    posologia: 'Tomar 2 cápsulas por via oral, 30 minutos antes de dormir. A composição acima corresponde às 2 cápsulas.',
+    evidencia: 'BAIXA',
+    racional:
+      'Probióticos multicepa com B. infantis e L. plantarum têm dados em sintomas intestinais e no eixo intestino-cérebro. Melatonina 0,21 mg é a dose de suplemento da ANVISA e, no idoso, dose baixa funciona melhor que dose alta. Passiflora e magnésio somam efeito calmante leve. A combinação em si não foi testada como produto.',
+    referencias: [
+      'ANVISA — limite de melatonina em suplemento alimentar (0,21 mg)',
+      'Meta-análises de probióticos em SII e sintomas de humor',
+      'Revisões de melatonina em baixa dose no idoso',
+    ],
+    alertas: [
+      'Pedir cápsula gastrorresistente ou cepas microencapsuladas para os probióticos.',
+      'Imunossuprimido grave ou cateter central: avaliar antes de prescrever probiótico.',
+    ],
+  },
+  {
+    id: 'arcanjo-vitalidade-muscular',
+    nome: 'Vitalidade Muscular & Energia',
+    area: 'ARCANJO',
+    principal: true,
+    indicacao: 'Aumento da disposição para treinos, resistência muscular e desempenho físico',
+    forma: 'SACHE',
+    componentes: [
+      { ativoId: 'l-citrulina', dose: 3, unidade: 'g' },
+      { ativoId: 'beta-alanina', dose: 3, unidade: 'g' },
+      { ativoId: 'maltodextrina', dose: 3, unidade: 'g' },
+      { ativoId: 'taurina', dose: 1, unidade: 'g' },
+      { ativoId: 'acido-malico', dose: 1, unidade: 'g' },
+      { ativoId: 'guarana', dose: 300, unidade: 'mg' },
+    ],
+    quantidade: '30 sachês',
+    posologia: 'Diluir 1 sachê em água e tomar por via oral 30 minutos antes do treino.',
+    evidencia: 'MODERADA',
+    racional:
+      'Beta-alanina 3 g/dia eleva a carnosina muscular e melhora esforços de 1 a 4 minutos, com efeito que depende de uso contínuo. Citrulina aumenta óxido nítrico e reduz fadiga. Guaraná traz cafeína natural para disposição. Maltodextrina dá energia rápida para o treino.',
+    referencias: [
+      'ISSN Position Stand — beta-alanina (2015)',
+      'Meta-análises de citrulina em desempenho de força',
+      'ISSN Position Stand — cafeína (2021)',
+    ],
+    alertas: [
+      'Formigamento na pele após a dose é efeito esperado da beta-alanina e passa sozinho.',
+      'Guaraná tem cafeína: não usar à noite; cautela em arritmia, hipertensão descontrolada e ansiedade.',
+      'Maltodextrina é carboidrato: considerar no diabético.',
+    ],
+  },
+
   // ═══ GERIATRIA ══════════════════════════════════════════════════════════
   {
     id: 'geri-sarcopenia',
@@ -777,13 +875,27 @@ export function getAtivoNomes(componentes: ComponenteFormula[]): string {
     .join(' ');
 }
 
+/**
+ * Dose legível: separador de milhar pt-BR e UFC em bilhões ("5 bi UFC").
+ * Usada no card, na impressão e na cópia — o valor guardado continua numérico.
+ */
+export function formatarDose(dose: number, unidade: string): string {
+  if (unidade === 'UFC' && dose >= 1e9) {
+    return `${(dose / 1e9).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} bi UFC`;
+  }
+  if (unidade === 'UFC' && dose >= 1e6) {
+    return `${(dose / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} mi UFC`;
+  }
+  return `${dose.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} ${unidade}`;
+}
+
 /** Composição em texto plano — usada na impressão e na cópia rápida. */
 export function composicaoTexto(componentes: ComponenteFormula[]): string {
   return componentes
     .map((c) => {
       const ativo = getAtivo(c.ativoId);
       const nome = ativo?.nome ?? c.ativoId;
-      return `${nome} — ${c.dose} ${c.unidade}`;
+      return `${nome} — ${formatarDose(c.dose, c.unidade)}`;
     })
     .join('\n');
 }

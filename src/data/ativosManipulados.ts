@@ -112,7 +112,7 @@ export const ATIVOS: AtivoManipulado[] = [
   { id: 'calcio-quelado', nome: 'Cálcio quelado', sinonimos: [], classe: 'VITAMINA_MINERAL', descricao: 'Forma de cálcio de alta biodisponibilidade, boa opção na hipocloridria do idoso.', unidadePadrao: 'mg', doseUsualMin: 250, doseUsualMax: 600, regulacao: 'LIVRE' },
   { id: 'carbonato-calcio', nome: 'Carbonato de cálcio', sinonimos: [], classe: 'VITAMINA_MINERAL', descricao: 'Fonte de cálcio para saúde óssea, contração muscular e transmissão nervosa.', unidadePadrao: 'mg', doseUsualMin: 500, doseUsualMax: 1250, regulacao: 'LIVRE', observacoes: 'Depende de acidez gástrica — absorção reduzida com IBP.' },
   { id: 'citrato-magnesio', nome: 'Citrato de magnésio', sinonimos: [], classe: 'VITAMINA_MINERAL', descricao: 'Mineral importante para músculos, sistema nervoso e trânsito intestinal.', unidadePadrao: 'mg', doseUsualMin: 100, doseUsualMax: 400, regulacao: 'LIVRE', observacoes: 'É a forma com maior efeito laxativo — útil quando há constipação associada.' },
-  { id: 'magnesio-dimalato', nome: 'Magnésio dimalato', sinonimos: [], classe: 'VITAMINA_MINERAL', descricao: 'Auxilia energia celular e saúde muscular; boa tolerância digestiva.', unidadePadrao: 'mg', doseUsualMin: 100, doseUsualMax: 600, regulacao: 'LIVRE' },
+  { id: 'magnesio-dimalato', nome: 'Magnésio dimalato', sinonimos: ['malato de magnésio', 'magnésio malato', 'malato de magnesio blend'], classe: 'VITAMINA_MINERAL', descricao: 'Auxilia energia celular e saúde muscular; boa tolerância digestiva.', unidadePadrao: 'mg', doseUsualMin: 100, doseUsualMax: 600, regulacao: 'LIVRE' },
   { id: 'magnesio-l-treonato', nome: 'Magnésio L-treonato', sinonimos: ['magtein'], classe: 'VITAMINA_MINERAL', descricao: 'Forma de magnésio com maior penetração em sistema nervoso central.', unidadePadrao: 'mg', doseUsualMin: 500, doseUsualMax: 2000, regulacao: 'LIVRE' },
   { id: 'magnesio-quelato', nome: 'Magnésio quelato', sinonimos: ['bisglicinato de magnésio'], classe: 'VITAMINA_MINERAL', descricao: 'Alta biodisponibilidade para suporte neuromuscular, com baixo efeito laxativo.', unidadePadrao: 'mg', doseUsualMin: 100, doseUsualMax: 400, regulacao: 'LIVRE' },
   { id: 'magnesio-taurato', nome: 'Magnésio taurato', sinonimos: [], classe: 'VITAMINA_MINERAL', descricao: 'Combinação de magnésio com taurina, com benefícios cardiovasculares.', unidadePadrao: 'mg', doseUsualMin: 100, doseUsualMax: 400, regulacao: 'LIVRE' },
@@ -192,6 +192,7 @@ export const ATIVOS: AtivoManipulado[] = [
 
   // ═══ PREBIÓTICOS E FIBRAS ═══════════════════════════════════════════════
   { id: 'psyllium', nome: 'Psyllium', sinonimos: ['plantago ovata'], classe: 'PREBIOTICO_FIBRA', descricao: 'Fibra solúvel que melhora o trânsito intestinal e a consistência das fezes; primeira linha em constipação funcional.', unidadePadrao: 'g', doseUsualMin: 3, doseUsualMax: 10, regulacao: 'LIVRE', observacoes: 'Exige ingestão hídrica adequada. Afastar 2h de outros medicamentos.' },
+  { id: 'maltodextrina', nome: 'Maltodextrina', sinonimos: [], classe: 'PREBIOTICO_FIBRA', descricao: 'Carboidrato de absorção rápida usado como fonte de energia no treino.', unidadePadrao: 'g', doseUsualMin: 1, doseUsualMax: 30, regulacao: 'LIVRE', observacoes: 'Carboidrato, não fibra: considerar no diabético.' },
   { id: 'inulina', nome: 'Inulina', sinonimos: [], classe: 'PREBIOTICO_FIBRA', descricao: 'Fibra prebiótica que estimula bifidobactérias.', unidadePadrao: 'g', doseUsualMin: 2, doseUsualMax: 10, regulacao: 'LIVRE', observacoes: 'Pode piorar distensão e flatulência em SII — introduzir devagar.' },
   { id: 'fos', nome: 'Frutooligossacarídeos (FOS)', sinonimos: ['fos', 'frutooligossacarideos'], classe: 'PREBIOTICO_FIBRA', descricao: 'Prebiótico que alimenta bactérias benéficas do intestino.', unidadePadrao: 'g', doseUsualMin: 2, doseUsualMax: 8, regulacao: 'LIVRE' },
   { id: 'xos', nome: 'Xilooligossacarídeos (XOS)', sinonimos: ['xos'], classe: 'PREBIOTICO_FIBRA', descricao: 'Prebiótico eficaz em doses baixas, com boa tolerância digestiva.', unidadePadrao: 'g', doseUsualMin: 1, doseUsualMax: 3, regulacao: 'LIVRE' },
@@ -230,6 +231,7 @@ export const ATIVOS: AtivoManipulado[] = [
   { id: 'ginseng-coreano', nome: 'Ginseng coreano', sinonimos: ['panax ginseng'], classe: 'FITOTERAPICO', descricao: 'Adaptógeno que melhora energia e resistência ao estresse.', unidadePadrao: 'mg', doseUsualMin: 200, doseUsualMax: 600, regulacao: 'LIVRE' },
   { id: 'maca-peruana', nome: 'Maca peruana', sinonimos: ['lepidium meyenii'], classe: 'FITOTERAPICO', descricao: 'Adaptógeno associado a energia, libido e equilíbrio hormonal.', unidadePadrao: 'mg', doseUsualMin: 500, doseUsualMax: 3000, regulacao: 'LIVRE' },
   { id: 'valeriana', nome: 'Valeriana extrato seco', sinonimos: [], classe: 'FITOTERAPICO', descricao: 'Planta usada para ansiedade e insônia.', unidadePadrao: 'mg', doseUsualMin: 300, doseUsualMax: 600, regulacao: 'LIVRE' },
+  { id: 'guarana', nome: 'Guaraná extrato seco', sinonimos: ['paullinia cupana', 'guarana'], classe: 'FITOTERAPICO', descricao: 'Fonte natural de cafeína; aumenta disposição e desempenho.', unidadePadrao: 'mg', doseUsualMin: 100, doseUsualMax: 600, regulacao: 'LIVRE', observacoes: 'Contém cafeína: evitar à noite e ter cautela em arritmia, hipertensão descontrolada e ansiedade.' },
   { id: 'passiflora', nome: 'Passiflora extrato seco', sinonimos: ['maracujá'], classe: 'FITOTERAPICO', descricao: 'Planta calmante que auxilia ansiedade e sono.', unidadePadrao: 'mg', doseUsualMin: 200, doseUsualMax: 600, regulacao: 'LIVRE' },
   { id: 'melissa', nome: 'Melissa', sinonimos: ['erva-cidreira'], classe: 'FITOTERAPICO', descricao: 'Planta calmante que auxilia ansiedade e sono.', unidadePadrao: 'mg', doseUsualMin: 200, doseUsualMax: 600, regulacao: 'LIVRE' },
   { id: 'mulungu', nome: 'Mulungu extrato seco', sinonimos: [], classe: 'FITOTERAPICO', descricao: 'Fitoterápico com efeito calmante e ansiolítico.', unidadePadrao: 'mg', doseUsualMin: 100, doseUsualMax: 500, regulacao: 'LIVRE' },
@@ -306,7 +308,7 @@ export const ATIVOS: AtivoManipulado[] = [
   { id: 'oleo-girassol', nome: 'Óleo de girassol', sinonimos: [], classe: 'LIPIDIO', descricao: 'Fonte de ácidos graxos e vitamina E; muito usado como veículo.', unidadePadrao: 'mL', doseUsualMin: 1, doseUsualMax: 30, regulacao: 'LIVRE' },
 
   // ═══ HORMÔNIOS ══════════════════════════════════════════════════════════
-  { id: 'melatonina', nome: 'Melatonina', sinonimos: [], classe: 'HORMONIO', descricao: 'Hormônio cronobiótico regulador do ciclo sono-vigília.', unidadePadrao: 'mg', doseUsualMin: 0.5, doseUsualMax: 5, regulacao: 'LIVRE', observacoes: 'No idoso, doses baixas (0,5–2mg) 30–60 min antes de deitar costumam ser mais eficazes que doses altas.' },
+  { id: 'melatonina', nome: 'Melatonina', sinonimos: [], classe: 'HORMONIO', descricao: 'Hormônio cronobiótico regulador do ciclo sono-vigília.', unidadePadrao: 'mg', doseUsualMin: 0.21, doseUsualMax: 5, regulacao: 'LIVRE', observacoes: 'No idoso, doses baixas (0,5–2mg) 30–60 min antes de deitar costumam ser mais eficazes que doses altas.' },
   { id: 'levotiroxina-sodica', nome: 'Levotiroxina sódica', sinonimos: ['t4'], classe: 'HORMONIO', descricao: 'Hormônio tireoidiano usado na reposição do hipotireoidismo.', unidadePadrao: 'mcg', doseUsualMin: 25, doseUsualMax: 150, regulacao: 'HORMONIO', alertaLegal: 'Hormônio de prescrição médica. Em manipulação, atenção à variabilidade de potência entre lotes — o monitoramento por TSH é obrigatório.', observacoes: 'Tomar em jejum, afastado 4h de cálcio, ferro e IBP.' },
   { id: 'liotironina', nome: 'Liotironina', sinonimos: ['t3'], classe: 'HORMONIO', descricao: 'Hormônio tireoidiano T3 utilizado em terapia hormonal.', unidadePadrao: 'mcg', doseUsualMin: 5, doseUsualMax: 25, regulacao: 'HORMONIO', alertaLegal: 'Hormônio de prescrição médica. Meia-vida curta e risco de tireotoxicose iatrogênica — cautela em idosos e cardiopatas.' },
   { id: 'estradiol', nome: 'Estradiol', sinonimos: ['e2'], classe: 'HORMONIO', descricao: 'Estrogênio utilizado em terapia hormonal da menopausa.', unidadePadrao: 'mg', doseUsualMin: 0.5, doseUsualMax: 2, regulacao: 'HORMONIO', alertaLegal: 'Hormônio de prescrição médica. Exige avaliação de risco tromboembólico e oncológico; associar progestagênio em paciente com útero.' },
@@ -360,6 +362,21 @@ export function buscarAtivos(termo: string): AtivoManipulado[] {
   return ATIVOS.filter((a) =>
     normalizarAtivo(`${a.nome} ${a.sinonimos.join(' ')} ${a.descricao}`).includes(q)
   );
+}
+
+/**
+ * Acha o ativo do acervo por nome livre (texto colado ou vindo da IA).
+ * Casa nome exato, sinônimo ou nome sem o sufixo "extrato seco"; depois tenta "contém".
+ */
+export function acharAtivo(nome: string): AtivoManipulado | undefined {
+  const limpar = (t: string) =>
+    normalizarAtivo(t).replace(/\(.*?\)/g, '').replace(/\b(extrato seco|es|blend)\b/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const q = limpar(nome);
+  if (!q) return undefined;
+  const chaves = (a: AtivoManipulado) => [a.nome, ...a.sinonimos, a.id.replace(/-/g, ' ')].map(limpar);
+  const exato = ATIVOS.find((a) => chaves(a).includes(q));
+  if (exato) return exato;
+  return ATIVOS.find((a) => chaves(a).some((k) => k.length > 3 && (q.includes(k) || k.includes(q))));
 }
 
 /** True quando o ativo obriga a receita a sair em 2 vias (C1 ou C5). */

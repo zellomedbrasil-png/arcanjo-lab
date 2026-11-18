@@ -1,6 +1,6 @@
 import { useManipuladosStore, type FormulaNaReceita } from '../../../store/useManipuladosStore';
 import { getAtivo } from '../../../data/ativosManipulados';
-import { FORMA_INFO } from '../../../data/formulasManipuladas';
+import { FORMA_INFO, formatarDose } from '../../../data/formulasManipuladas';
 import { enderecoCompleto, registroConselho, usePrescritorStore } from '../../../config/prescritor';
 import FarmaciasReferencia from './FarmaciasReferencia';
 
@@ -39,7 +39,7 @@ function BlocoFormula({
               <span className="whitespace-nowrap">{ativo?.nome ?? c.ativoId}</span>
               <span className="flex-1 border-b border-dotted border-gray-400 mx-1" />
               <span className="font-semibold whitespace-nowrap">
-                {c.dose} {c.unidade}
+                {formatarDose(c.dose, c.unidade)}
               </span>
             </div>
           );

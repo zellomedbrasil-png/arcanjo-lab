@@ -1,7 +1,7 @@
 import { Plus, ShieldAlert, BookOpen } from 'lucide-react';
 import { getAtivo, REGULACAO_INFO } from '../../data/ativosManipulados';
 import {
-  AREA_INFO, EVIDENCIA_INFO, FORMA_INFO, formulaExige2Vias,
+  AREA_INFO, EVIDENCIA_INFO, FORMA_INFO, formulaExige2Vias, formatarDose,
   type FormulaManipulada, type NivelEvidencia,
 } from '../../data/formulasManipuladas';
 
@@ -68,7 +68,7 @@ export default function FormulaCard({
                 {reg?.exige2Vias && <ShieldAlert size={8} className="text-amber-600 shrink-0" />}
                 <span className="flex-1 border-b border-dotted border-gray-200 mx-0.5" />
                 <span className="font-semibold text-gray-600 whitespace-nowrap">
-                  {c.dose} {c.unidade}
+                  {formatarDose(c.dose, c.unidade)}
                 </span>
               </div>
             );

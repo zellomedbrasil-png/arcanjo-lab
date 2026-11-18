@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   FlaskConical, Search, X, Plus, Printer, Trash2, ShieldAlert,
-  ChevronDown, ChevronUp, User,
+  ChevronDown, ChevronUp, User, Star,
 } from 'lucide-react';
 import Layout from '../components/layout/Layout';
 import { useManipuladosStore, viasNecessarias } from '../store/useManipuladosStore';
@@ -14,6 +14,7 @@ import {
 } from '../data/formulasManipuladas';
 import FormulaCard from '../components/manipulados/FormulaCard';
 import MontadorFormula from '../components/manipulados/MontadorFormula';
+import ColarFormulaIA from '../components/manipulados/ColarFormulaIA';
 import ReceitaManipulado from '../components/print/templates/ReceitaManipulado';
 import { formatCpf } from '../lib/formatters';
 import { useAppStore } from '../store/useAppStore';
@@ -37,6 +38,9 @@ const gravarBiblioteca = (aberta: boolean) => {
 };
 
 type FiltroArea = AreaFormula | 'TODAS';
+
+// Fórmulas da casa: sempre em destaque, acima da biblioteca.
+const PRINCIPAIS = FORMULAS.filter((f) => f.principal);
 type FiltroEvidencia = NivelEvidencia | 'TODAS';
 
 export default function Manipulados() {
@@ -111,6 +115,16 @@ export default function Manipulados() {
     [formulas]
   );
 
+  const usarFormula = (formula: (typeof FORMULAS)[number]) => {
+    addFormulaDaBiblioteca(formula);
+    setModoEntrada('MONTADOR');
+    // Fecha a biblioteca e leva até a fórmula para ajustar doses.
+    setBibliotecaAberta(false);
+    requestAnimationFrame(() =>
+      document.getElementById('man-prescricao')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    );
+  };
+
   const isTextoLivre = modoEntrada === 'TEXTO_LIVRE';
   const temConteudo = isTextoLivre ? textoLivre.trim() !== '' : formulas.length > 0;
 
@@ -165,8 +179,8 @@ export default function Manipulados() {
               Manipulados
             </h1>
             <p className="text-xs text-neutral-text-muted mt-1">
-              Acervo La Saluté Pharmacy · {FORMULAS.length} protocolos com nível de evidência
-              declarado
+              Arcanjo Lab Manipulados · {PRINCIPAIS.length} fórmulas da casa e {FORMULAS.length - PRINCIPAIS.length}{' '}
+              protocolos com nível de evidência declarado
             </p>
           </div>
           <button
@@ -312,6 +326,21 @@ export default function Manipulados() {
               </div>
             )}
 
+            {/* Fórmulas da casa — Arcanjo Lab */}
+            <div className="bg-white border border-indigo-200 rounded-2xl p-5 mb-6 shadow-sm">
+              <div className="flex items-center gap-1.5 mb-3">
+                <Star size={13} className="text-indigo-600" />
+                <span className="text-xs font-bold uppercase text-indigo-700 tracking-wider">
+                  Fórmulas Arcanjo Lab
+                </span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                {PRINCIPAIS.map((f) => (
+                  <FormulaCard key={f.id} formula={f} onUsar={usarFormula} />
+                ))}
+              </div>
+            </div>
+
             {/* Biblioteca de fórmulas */}
             <div className="bg-gradient-to-br from-indigo-50/20 via-indigo-50/10 to-transparent border border-indigo-100/50 rounded-2xl p-5 mb-6 shadow-sm">
               <div className={`flex justify-between items-center gap-3 ${bibliotecaAberta ? 'mb-4' : ''}`}>
@@ -355,7 +384,7 @@ export default function Manipulados() {
                   </div>
 
                   <div className="flex flex-wrap gap-1.5 mb-3">
-                    {(['TODAS', 'GERIATRIA', 'LONGEVIDADE', 'GASTRO'] as FiltroArea[]).map((a) => (
+                    {(['TODAS', 'ARCANJO', 'GERIATRIA', 'LONGEVIDADE', 'GASTRO'] as FiltroArea[]).map((a) => (
                       <button
                         key={a}
                         type="button"
@@ -398,19 +427,7 @@ export default function Manipulados() {
                       </span>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[420px] overflow-y-auto pr-1">
                         {resultados.map((f) => (
-                          <FormulaCard
-                            key={f.id}
-                            formula={f}
-                            onUsar={(formula) => {
-                              addFormulaDaBiblioteca(formula);
-                              setModoEntrada('MONTADOR');
-                              // Fecha a biblioteca e leva até a fórmula para ajustar doses.
-                              setBibliotecaAberta(false);
-                              requestAnimationFrame(() =>
-                                document.getElementById('man-prescricao')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                              );
-                            }}
-                          />
+                          <FormulaCard key={f.id} formula={f} onUsar={usarFormula} />
                         ))}
                       </div>
                     </>
@@ -429,6 +446,7 @@ export default function Manipulados() {
                   {(
                     [
                       ['MONTADOR', 'Montador'],
+                      ['COLAR_IA', 'Colar com IA'],
                       ['TEXTO_LIVRE', 'Texto Livre'],
                     ] as const
                   ).map(([id, label]) => (
@@ -448,7 +466,9 @@ export default function Manipulados() {
                 </div>
               </div>
 
-              {isTextoLivre ? (
+              {modoEntrada === 'COLAR_IA' ? (
+                <ColarFormulaIA onAdicionado={() => setModoEntrada('MONTADOR')} />
+              ) : isTextoLivre ? (
                 <>
                   <p className="text-[10px] text-gray-500 mb-2">
                     A fórmula é impressa <strong>exatamente como digitada</strong>, sem conferência

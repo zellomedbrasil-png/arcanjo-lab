@@ -1,6 +1,8 @@
-import { memo } from 'react';
-import { Trash2, ShieldAlert, AlertTriangle } from 'lucide-react';
-import { useManipuladosStore, UNIDADES } from '../../store/useManipuladosStore';
+import { memo, useState } from 'react';
+import { Trash2, ShieldAlert, AlertTriangle, Sparkles, Loader2, Undo2 } from 'lucide-react';
+import { useManipuladosStore, UNIDADES, type FormulaNaReceita } from '../../store/useManipuladosStore';
+import { ajustarFormula } from '../../services/groqManipulado';
+import { getErrorMessage } from '../../lib/errors';
 import { getAtivo, REGULACAO_INFO, type UnidadeDose } from '../../data/ativosManipulados';
 import { FORMA_INFO, type FormaFarmaceutica } from '../../data/formulasManipuladas';
 import AtivoAutocomplete from './AtivoAutocomplete';
@@ -28,7 +30,52 @@ const MontadorFormula = memo(function MontadorFormula({
   const updateComponente = useManipuladosStore((s) => s.updateComponente);
   const removeComponente = useManipuladosStore((s) => s.removeComponente);
 
+  // Ajuste por IA: guarda a versão anterior para desfazer.
+  const [iaAberta, setIaAberta] = useState(false);
+  const [pedido, setPedido] = useState('');
+  const [ajustando, setAjustando] = useState(false);
+  const [erroIA, setErroIA] = useState('');
+  const [alertasIA, setAlertasIA] = useState<string[]>([]);
+  const [anterior, setAnterior] = useState<Omit<FormulaNaReceita, 'id'> | null>(null);
+
   if (!formula) return null;
+
+  const aplicarIA = async () => {
+    if (!pedido.trim()) return;
+    setAjustando(true);
+    setErroIA('');
+    setAlertasIA([]);
+    try {
+      const r = await ajustarFormula(formula, pedido);
+      const nova = r.formulas[0];
+      const { id: _id, ...semId } = formula;
+      void _id;
+      setAnterior(semId);
+      updateFormula(formulaId, {
+        nome: nova.nome || formula.nome,
+        forma: nova.forma,
+        componentes: nova.componentes,
+        quantidade: nova.quantidade || formula.quantidade,
+        posologia: nova.posologia || formula.posologia,
+      });
+      setAlertasIA([
+        ...r.alertas,
+        ...nova.foraDoAcervo.map((n) => `${n}: fora do acervo, sai impresso como escrito.`),
+      ]);
+      setPedido('');
+    } catch (e) {
+      setErroIA(getErrorMessage(e, 'Não foi possível ajustar com a IA. Tente de novo.'));
+    } finally {
+      setAjustando(false);
+    }
+  };
+
+  const desfazer = () => {
+    if (!anterior) return;
+    updateFormula(formulaId, anterior);
+    setAnterior(null);
+    setAlertasIA([]);
+  };
 
   const inputCls =
     'border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-200 focus:border-indigo-300 transition-all bg-white';
@@ -60,6 +107,17 @@ const MontadorFormula = memo(function MontadorFormula({
         </select>
         <button
           type="button"
+          onClick={() => setIaAberta(!iaAberta)}
+          aria-label="Ajustar com IA"
+          title="Ajustar com IA"
+          className={`p-1.5 rounded-lg transition-colors ${
+            iaAberta ? 'text-indigo-700 bg-indigo-50' : 'text-gray-400 hover:text-indigo-600 hover:bg-indigo-50'
+          }`}
+        >
+          <Sparkles size={14} />
+        </button>
+        <button
+          type="button"
           onClick={() => removeFormula(formulaId)}
           aria-label="Remover fórmula"
           className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
@@ -67,6 +125,57 @@ const MontadorFormula = memo(function MontadorFormula({
           <Trash2 size={14} />
         </button>
       </div>
+
+      {/* Ajustar com IA */}
+      {(iaAberta || anterior) && (
+        <div className="ml-8 mb-3 p-2.5 rounded-lg border border-indigo-100 bg-indigo-50/40">
+          {iaAberta && (
+            <div className="flex gap-1.5">
+              <input
+                type="text"
+                value={pedido}
+                onChange={(e) => setPedido(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    aplicarIA();
+                  }
+                }}
+                placeholder="Ex: subir D3 para 5.000 UI e tirar a biotina"
+                className={`${inputCls} flex-1`}
+                disabled={ajustando}
+              />
+              <button
+                type="button"
+                onClick={aplicarIA}
+                disabled={ajustando || !pedido.trim()}
+                className="flex items-center gap-1 px-3 rounded-lg text-[11px] font-bold bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-40"
+              >
+                {ajustando ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />}
+                Ajustar
+              </button>
+            </div>
+          )}
+          {erroIA && <p className="mt-1.5 text-[10px] text-red-700">{erroIA}</p>}
+          {alertasIA.length > 0 && (
+            <ul className="mt-1.5 list-disc pl-4 space-y-0.5">
+              {alertasIA.map((a) => (
+                <li key={a} className="text-[10px] text-amber-800 leading-snug">{a}</li>
+              ))}
+            </ul>
+          )}
+          {anterior && (
+            <button
+              type="button"
+              onClick={desfazer}
+              className="mt-1.5 flex items-center gap-1 text-[10px] font-bold text-gray-500 hover:text-gray-800"
+            >
+              <Undo2 size={11} />
+              Desfazer ajuste da IA
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Componentes */}
       <div className="pl-8">
