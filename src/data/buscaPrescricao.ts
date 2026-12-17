@@ -8,7 +8,7 @@ import { MEDICAMENTOS, normalizar, getMedicamento, type InfoGratuito, type Medic
 import { PROTOCOLOS, type ItemProtocolo, type ProtocoloQueixa } from './protocolos';
 import type { MedicamentoReceita } from '../store/useReceitaStore';
 import type { ItemSalvo, ModeloReceita } from '../store/useAtalhosReceitaStore';
-import { nomeComercialDaDose } from '../utils/nomeNaReceita';
+import { nomeComercialDaDose, parecido } from '../utils/nomeNaReceita';
 
 // ─── Apresentações ──────────────────────────────────────────────────────────
 
@@ -149,11 +149,12 @@ export type ResultadoBusca =
  * "alenia" em "Symbicort / Alenia" → "Alenia"). Vazio se digitou o genérico.
  */
 function marcaDigitada(tokens: string[], e: EntradaMed): string {
-  const casaNome = (t: string) => e.nome.startsWith(t) || e.palavrasNome.some((p) => p.startsWith(t)) || e.palavrasPrincipio.some((p) => p.startsWith(t));
+  const casaNome = (t: string) =>
+    e.nome.startsWith(t) || [...e.palavrasNome, ...e.palavrasPrincipio].some((p) => p.startsWith(t) || (t.length >= 5 && parecido(t, p)));
   const daMarca = tokens.filter((t) => !casaNome(t));
   if (!daMarca.length || /gen[eé]rico/i.test(e.med.marcaReferencia)) return '';
   const opcoes = e.med.marcaReferencia.split('/').map((m) => m.trim()).filter(Boolean);
-  return opcoes.find((m) => daMarca.every((t) => palavras(m).some((p) => p.startsWith(t)))) ?? '';
+  return opcoes.find((m) => daMarca.every((t) => palavras(m).some((p) => p.startsWith(t) || parecido(t, p)))) ?? '';
 }
 
 function pontuarToken(token: string, e: EntradaMed): number {
@@ -163,6 +164,8 @@ function pontuarToken(token: string, e: EntradaMed): number {
   if (e.marca.startsWith(token) || e.marca.split(' ').some((p) => p.startsWith(token))) return 55;
   if (token.length >= 3 && (e.nome.includes(token) || e.palavrasPrincipio.some((p) => p.includes(token)))) return 30;
   if (token.length >= 3 && e.indicacao.split(/[^a-z0-9]+/).some((p) => p.startsWith(token))) return 12;
+  // Erro de digitação ("forxige" → Forxiga, "dapaglifozina" → dapagliflozina).
+  if (token.length >= 5 && [...e.palavrasNome, ...e.palavrasPrincipio, ...palavras(e.marca)].some((p) => parecido(token, p))) return 40;
   return 0;
 }
 

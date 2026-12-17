@@ -2,7 +2,7 @@ import type { MedicamentoReceita, TipoRecomendado } from '../store/useReceitaSto
 import { callAI } from '../config/gemini';
 import { classificar } from '../data/regrasReceita';
 import { MEDICAMENTOS } from '../data/medicamentos';
-import { nomeComercialDaDose } from '../utils/nomeNaReceita';
+import { nomeComercialDaDose, parecido, semAcento } from '../utils/nomeNaReceita';
 
 // ─── Classificação regulatória ───────────────────────────────────
 // A IA só sugere. Quem decide o papel é a tabela de substâncias em
@@ -21,9 +21,11 @@ function auditar(nome: string, uso: string, tipoIA: TipoRecomendado, motivoIA: s
  */
 function marcaDigitada(marca: string | undefined, digitado: string): string {
   const m = (marca || '').trim();
-  const sem = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const primeira = sem(m).split(/[^a-z0-9]+/).find(Boolean);
-  return primeira && sem(digitado).includes(primeira) ? m : '';
+  const primeira = semAcento(m).split(/[^a-z0-9]+/).find(Boolean);
+  if (!primeira) return '';
+  // Aceita erro de digitação: "Forxige" digitado, IA devolve "Forxiga".
+  const palavras = semAcento(digitado).split(/[^a-z0-9]+/).filter(Boolean);
+  return palavras.some((p) => p.startsWith(primeira) || parecido(p, primeira)) ? m : '';
 }
 
 /**
@@ -31,17 +33,29 @@ function marcaDigitada(marca: string | undefined, digitado: string): string {
  * do catálogo ("Forxiga"), mantém a marca com a concentração do princípio ativo.
  */
 function marcaDoCatalogo(digitado: string, principioAtivo: string): string {
-  const sem = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const palavras = sem(digitado).split(/[^a-z0-9]+/).filter((p) => p.length >= 3);
+  const palavras = semAcento(digitado).split(/[^a-z0-9]+/).filter((p) => p.length >= 3);
   if (!palavras.length) return '';
   for (const med of MEDICAMENTOS) {
     if (/gen[eé]rico/i.test(med.marcaReferencia)) continue;
     for (const marca of med.marcaReferencia.split('/').map((m) => m.trim()).filter(Boolean)) {
-      const pm = sem(marca).split(/[^a-z0-9]+/).filter(Boolean);
-      if (pm.length && pm.every((p) => palavras.includes(p))) return nomeComercialDaDose(marca, principioAtivo);
+      const pm = semAcento(marca).split(/[^a-z0-9]+/).filter(Boolean);
+      // Sai a grafia certa do catálogo, mesmo que o digitado tenha erro.
+      if (pm.length && pm.every((p) => palavras.some((d) => parecido(d, p)))) return nomeComercialDaDose(marca, principioAtivo);
     }
   }
   return '';
+}
+
+/**
+ * Marca final: a da IA (guarda "XR", "Duo"...), mas se ela repetir o erro de
+ * digitação ("Forxige"), vale a grafia do catálogo ("Forxiga").
+ */
+function escolherMarca(marcaIA: string | undefined, digitado: string, principioAtivo: string): string {
+  const ia = marcaDigitada(marcaIA, digitado);
+  const catalogo = marcaDoCatalogo(digitado, principioAtivo);
+  const primeira = (t: string) => semAcento(t).split(/[^a-z0-9]+/).find(Boolean) ?? '';
+  if (catalogo && (!ia || primeira(ia) !== primeira(catalogo))) return catalogo;
+  return ia;
 }
 
 const SYSTEM_PROMPT = `Atue como um Mecanismo Avançado de Prescrição Médica Inteligente. Sua função é converter entradas rápidas e desestruturadas em receitas médicas de alta precisão, focando em autonomia clínica e velocidade. Siga estas diretrizes funcionais:
@@ -51,7 +65,7 @@ const SYSTEM_PROMPT = `Atue como um Mecanismo Avançado de Prescrição Médica 
 3. Autonomia de Decisão: Caso seja fornecido apenas o diagnóstico ou a classe terapêutica, sugira a melhor opção de fármaco baseada em diretrizes atuais, incluindo dose padrão e duração do tratamento para validação médica.
 4. Verificação de Segurança: A indicação deve expressar em poucas palavras a função básica do medicamento (ex: "Para controle da pressão", "Para gastrite"). Não coloque alertas longos ou interações medicamentosas nas observações do impresso.
 5. Identificação de Suplementos e Fitoterápicos: Identifique corretamente fitoterápicos, suplementos alimentares, polivitamínicos e minerais comuns no Brasil (ex: 'Renovi B Plus', 'Lavitan', 'Centrum', 'Addera D3', etc.). NUNCA invente ou mapeie um suplemento ou vitamina para um medicamento de outra classe (por exemplo, jamais mapeie 'Renovi B Plus' ou qualquer vitamina B para o anti-hipertensivo 'Enalapril + Hidroclorotiazida'). Se o termo fornecido for um suplemento existente, preserve seu nome correto (ex: 'Renovi B Plus') e preencha as chaves com sua posologia usual e classifique como SIMPLES. Se o nome não for reconhecido, em vez de inventar, retorne erro informando que o medicamento não foi identificado.
-6. Nome Comercial: Se o médico digitou o NOME COMERCIAL (marca) do medicamento (ex: 'Cozaar', 'Glifage XR', 'Rivotril', 'Puran T4'), NUNCA troque pelo genérico no nome prescrito: devolva a marca em "nomeComercial" exatamente como o médico escreveu, com a concentração (ex: 'Cozaar 50mg'), e o princípio ativo correspondente em "principioAtivo" (usado só para classificação). Se digitou o nome genérico/DCB, deixe "nomeComercial" vazio.
+6. Nome Comercial: Se o médico digitou o NOME COMERCIAL (marca) do medicamento (ex: 'Cozaar', 'Glifage XR', 'Rivotril', 'Puran T4'), NUNCA troque pelo genérico no nome prescrito: devolva a marca em "nomeComercial" com a grafia CORRETA (corrija erro de digitação: 'Forxige' → 'Forxiga'), com a concentração (ex: 'Cozaar 50mg'), e o princípio ativo correspondente em "principioAtivo" (usado só para classificação). Se digitou o nome genérico/DCB, deixe "nomeComercial" vazio.
 
 Dado o nome do medicamento ou diagnóstico/classe, retorne APENAS um JSON válido (sem markdown fora do JSON, sem explicações adicionais) com as seguintes chaves:
 {
@@ -76,7 +90,7 @@ const BATCH_SYSTEM_PROMPT = `Atue como um Mecanismo Avançado de Prescrição M�
 3. Autonomia de Decisão: Caso seja fornecido apenas o diagnóstico ou a classe terapêutica, sugira de 1 a 3 das melhores opções de fármacos baseadas em diretrizes atuais, incluindo doses padrão e duração do tratamento para validação médica.
 4. Verificação de Segurança: A indicação deve expressar em poucas palavras a função básica do medicamento (ex: "Para controle da pressão", "Para gastrite"). Não coloque alertas longos ou interações medicamentosas nas observações de cada item (esses alertas devem ir apenas no array global "alertas" para visualização na tela do médico).
 5. Identificação de Suplementos e Fitoterápicos: Identifique corretamente fitoterápicos, suplementos alimentares, polivitamínicos e minerais comuns no Brasil (ex: 'Renovi B Plus', 'Lavitan', 'Centrum', 'Addera D3', etc.). NUNCA invente ou mapeie um suplemento ou vitamina para um medicamento de outra classe (por exemplo, jamais mapeie 'Renovi B Plus' ou qualquer vitamina B para o anti-hipertensivo 'Enalapril + Hidroclorotiazida'). Se o termo fornecido na lista for um suplemento ou vitamina existente, preserve seu nome correto (ex: 'Renovi B Plus') e classifique como SIMPLES. Se o item não puder ser identificado, em vez de inventar, utilize o nome digitado, classifique como SIMPLES e preencha as chaves com 'Não identificado'.
-6. Nome Comercial: Se o médico digitou o NOME COMERCIAL (marca) do medicamento (ex: 'Cozaar', 'Glifage XR', 'Rivotril', 'Puran T4'), NUNCA troque pelo genérico no nome prescrito: devolva a marca em "nomeComercial" exatamente como o médico escreveu, com a concentração (ex: 'Cozaar 50mg'), e o princípio ativo correspondente em "principioAtivo" (usado só para classificação). Se digitou o nome genérico/DCB, deixe "nomeComercial" vazio.
+6. Nome Comercial: Se o médico digitou o NOME COMERCIAL (marca) do medicamento (ex: 'Cozaar', 'Glifage XR', 'Rivotril', 'Puran T4'), NUNCA troque pelo genérico no nome prescrito: devolva a marca em "nomeComercial" com a grafia CORRETA (corrija erro de digitação: 'Forxige' → 'Forxiga'), com a concentração (ex: 'Cozaar 50mg'), e o princípio ativo correspondente em "principioAtivo" (usado só para classificação). Se digitou o nome genérico/DCB, deixe "nomeComercial" vazio.
 
 Mapeie a lista de medicamentos, diagnósticos ou classes terapêuticas fornecida e retorne APENAS um JSON válido contendo a análise completa de cada item, interações e riscos.
 
@@ -193,7 +207,7 @@ export async function gerarPosologia(
 
   return {
     principioAtivo: principioFinal,
-    nomeComercial: marcaDigitada(parsed.nomeComercial, nomeMedicamento) || marcaDoCatalogo(nomeMedicamento, principioFinal),
+    nomeComercial: escolherMarca(parsed.nomeComercial, nomeMedicamento, principioFinal),
     formaFarmaceutica: parsed.formaFarmaceutica || '',
     uso: parsed.uso || 'Uso oral',
     posologia: parsed.posologia || '',
@@ -238,7 +252,7 @@ export async function processarListaMedicamentos(
     return {
       nomeOriginal: m.nomeOriginal || '',
       principioAtivo: principioFinal,
-      nomeComercial: marcaDigitada(m.nomeComercial, m.nomeOriginal || '') || marcaDoCatalogo(m.nomeOriginal || '', principioFinal),
+      nomeComercial: escolherMarca(m.nomeComercial, m.nomeOriginal || '', principioFinal),
       formaFarmaceutica: m.formaFarmaceutica || '',
       uso: m.uso || 'Uso oral',
       posologia: m.posologia || '',
