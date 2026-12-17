@@ -1,6 +1,8 @@
 import type { MedicamentoReceita, TipoRecomendado } from '../store/useReceitaStore';
 import { callAI } from '../config/gemini';
 import { classificar } from '../data/regrasReceita';
+import { MEDICAMENTOS } from '../data/medicamentos';
+import { nomeComercialDaDose } from '../utils/nomeNaReceita';
 
 // ─── Classificação regulatória ───────────────────────────────────
 // A IA só sugere. Quem decide o papel é a tabela de substâncias em
@@ -22,6 +24,24 @@ function marcaDigitada(marca: string | undefined, digitado: string): string {
   const sem = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const primeira = sem(m).split(/[^a-z0-9]+/).find(Boolean);
   return primeira && sem(digitado).includes(primeira) ? m : '';
+}
+
+/**
+ * Reserva para quando a IA não devolve a marca: se o médico digitou uma marca
+ * do catálogo ("Forxiga"), mantém a marca com a concentração do princípio ativo.
+ */
+function marcaDoCatalogo(digitado: string, principioAtivo: string): string {
+  const sem = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const palavras = sem(digitado).split(/[^a-z0-9]+/).filter((p) => p.length >= 3);
+  if (!palavras.length) return '';
+  for (const med of MEDICAMENTOS) {
+    if (/gen[eé]rico/i.test(med.marcaReferencia)) continue;
+    for (const marca of med.marcaReferencia.split('/').map((m) => m.trim()).filter(Boolean)) {
+      const pm = sem(marca).split(/[^a-z0-9]+/).filter(Boolean);
+      if (pm.length && pm.every((p) => palavras.includes(p))) return nomeComercialDaDose(marca, principioAtivo);
+    }
+  }
+  return '';
 }
 
 const SYSTEM_PROMPT = `Atue como um Mecanismo Avançado de Prescrição Médica Inteligente. Sua função é converter entradas rápidas e desestruturadas em receitas médicas de alta precisão, focando em autonomia clínica e velocidade. Siga estas diretrizes funcionais:
@@ -173,7 +193,7 @@ export async function gerarPosologia(
 
   return {
     principioAtivo: principioFinal,
-    nomeComercial: marcaDigitada(parsed.nomeComercial, nomeMedicamento),
+    nomeComercial: marcaDigitada(parsed.nomeComercial, nomeMedicamento) || marcaDoCatalogo(nomeMedicamento, principioFinal),
     formaFarmaceutica: parsed.formaFarmaceutica || '',
     uso: parsed.uso || 'Uso oral',
     posologia: parsed.posologia || '',
@@ -218,7 +238,7 @@ export async function processarListaMedicamentos(
     return {
       nomeOriginal: m.nomeOriginal || '',
       principioAtivo: principioFinal,
-      nomeComercial: marcaDigitada(m.nomeComercial, m.nomeOriginal || ''),
+      nomeComercial: marcaDigitada(m.nomeComercial, m.nomeOriginal || '') || marcaDoCatalogo(m.nomeOriginal || '', principioFinal),
       formaFarmaceutica: m.formaFarmaceutica || '',
       uso: m.uso || 'Uso oral',
       posologia: m.posologia || '',

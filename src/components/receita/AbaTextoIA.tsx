@@ -6,6 +6,7 @@ import { cancelAIRequest, getDefaultModelId, AI_MODELS } from '../../config/gemi
 import { useElapsedTimer } from '../../hooks/useElapsedTimer';
 import { getErrorMessage } from '../../lib/errors';
 import { classificar, seloCurto, REGRAS_MODELO } from '../../data/regrasReceita';
+import { renderMarkdown } from '../../utils/markdown';
 
 /**
  * Aba "Texto / IA": escreve ou cola a prescrição do seu jeito.
@@ -137,14 +138,15 @@ export default function AbaTextoIA({
                   />
                   <div className="flex-1 min-w-0 text-sm">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-semibold text-gray-900">{m.principioAtivo}</span>
+                      <span className="font-semibold text-gray-900">{m.nomeComercial || m.principioAtivo}</span>
+                      {m.nomeComercial && m.principioAtivo && <span className="text-xs text-gray-500">({m.principioAtivo})</span>}
                       {info.modelo !== 'SIMPLES' && (
                         <span className={`text-[10px] font-extrabold uppercase px-1.5 rounded border ${notif ? 'bg-red-50 border-red-200 text-red-800' : 'bg-amber-50 border-amber-200 text-amber-800'}`}>
                           {seloCurto(info)}
                         </span>
                       )}
                     </div>
-                    <p className="text-gray-700">{m.posologia}</p>
+                    <p className="text-gray-700 receita-md" dangerouslySetInnerHTML={{ __html: renderMarkdown(m.posologia) }} />
                     <p className="text-xs text-gray-500">{[m.quantidade, m.duracao, m.uso].filter(Boolean).join(' · ')}</p>
                   </div>
                   {marcado && <CheckCircle2 size={16} className="text-indigo-500 shrink-0 mt-1" />}
