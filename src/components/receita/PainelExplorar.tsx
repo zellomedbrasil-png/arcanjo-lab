@@ -9,6 +9,7 @@ import { usePrescritorStore } from '../../config/prescritor';
 import { toast } from '../../lib/toast';
 import GuiaPrescricaoRapida from './GuiaPrescricaoRapida';
 import ListaProtocolos from './ListaProtocolos';
+import { nomeNaReceita } from '../../utils/nomeNaReceita';
 
 export type AbaExplorar = 'FAVORITOS' | 'MODELOS' | 'PROTOCOLOS' | 'CATALOGO';
 
@@ -145,7 +146,7 @@ export default function PainelExplorar({ aba, onAba, onPrescrever, onAplicarProt
                   <li key={m.id} className="flex items-center gap-2 rounded-xl border border-gray-200 px-3 py-2">
                     <button type="button" onClick={() => onAplicarModelo(m)} className="flex-1 text-left">
                       <span className="block font-semibold text-sm text-gray-900">{m.nome}</span>
-                      <span className="block text-xs text-gray-500 truncate">{m.itens.map((i) => i.principioAtivo || i.nomeDigitado).join(' · ')}</span>
+                      <span className="block text-xs text-gray-500 truncate">{m.itens.map((i) => nomeNaReceita(i)).join(' · ')}</span>
                     </button>
                     <button
                       type="button"

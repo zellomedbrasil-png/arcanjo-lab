@@ -5,6 +5,7 @@ import { REGRAS_MODELO, seloCurto } from '../../data/regrasReceita';
 import { AREA_PROTOCOLO_INFO } from '../../data/protocolos';
 import { buscarPrescricao, dosesDe, type ResultadoBusca } from '../../data/buscaPrescricao';
 import { useAtalhosReceitaStore } from '../../store/useAtalhosReceitaStore';
+import { nomeNaReceita } from '../../utils/nomeNaReceita';
 
 export interface BarraPrescricaoHandle {
   focar: () => void;
@@ -208,7 +209,7 @@ const BarraPrescricao = forwardRef<BarraPrescricaoHandle, Props>(function BarraP
                     ? dosesDe(r.med)[v]?.posologia
                     : r.tipo === 'PROTOCOLO'
                     ? `${(v === 1 && r.protocolo.acessivel ? r.protocolo.acessivel : r.protocolo.padraoOuro).medicamentos.length} remédio(s) · ${r.protocolo.resumo}`
-                    : r.modelo.itens.map((i) => i.principioAtivo || i.nomeDigitado).join(' · ')}
+                    : r.modelo.itens.map((i) => nomeNaReceita(i)).join(' · ')}
                 </p>
               </div>
             );

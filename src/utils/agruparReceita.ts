@@ -5,6 +5,7 @@
 import type { MedicamentoReceita, ModoEmissao, TipoReceita } from '../store/useReceitaStore';
 import { classificar, REGRAS_MODELO, type InfoClasse, type ModeloReceita } from '../data/regrasReceita';
 import { duracaoImpressa } from './quantidade';
+import { nomeNaReceita } from './nomeNaReceita';
 
 export interface DocumentoReceita {
   chave: string;
@@ -68,7 +69,7 @@ const linhas = (texto: string, porLinha: number) =>
 
 /** Altura estimada de um item em ItemPrescricao (px). Calibrada no navegador. */
 export function alturaEstimadaItem(m: MedicamentoReceita): number {
-  const cabecalho = `${m.principioAtivo || m.nomeDigitado} ${m.formaFarmaceutica} ${m.indicacao} Qtd.: ${m.quantidade} (por extenso)`;
+  const cabecalho = `${nomeNaReceita(m)} ${m.formaFarmaceutica} ${m.indicacao} Qtd.: ${m.quantidade} (por extenso)`;
   const linhasCabecalho = Math.max(1, Math.ceil(cabecalho.length / 95));
   const linhasPosologia = Math.max(1, linhas(`Posologia: ${m.posologia} — ${duracaoImpressa(m)}`, 105));
   // Orientação: 10px itálico com recuo de 4 mm (medido no navegador: ~125 caracteres por linha).
@@ -148,7 +149,7 @@ export function nomeDocumento(doc: DocumentoReceita): string {
   const regra = REGRAS_MODELO[doc.modelo];
   if (!regra.imprimeReceita) {
     const item = doc.medicamentos[0];
-    return `Guia para ${regra.talonario} — ${item?.principioAtivo || item?.nomeDigitado || ''}`.trim();
+    return `Guia para ${regra.talonario} — ${item ? nomeNaReceita(item) : ''}`.trim();
   }
   const base =
     doc.modelo === 'SIMPLES'

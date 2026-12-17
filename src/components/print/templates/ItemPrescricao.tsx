@@ -2,6 +2,7 @@ import type { MedicamentoReceita } from '../../../store/useReceitaStore';
 import { renderMarkdown } from '../../../utils/markdown';
 import { quantidadeComExtenso } from '../../../utils/porExtenso';
 import { duracaoImpressa } from '../../../utils/quantidade';
+import { nomeNaReceita } from '../../../utils/nomeNaReceita';
 
 /**
  * Um item nas receitas de 2 vias: DCB + concentração, forma, quantidade em
@@ -18,7 +19,7 @@ export default function ItemPrescricao({ med, numero }: { med: MedicamentoReceit
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', borderBottom: '0.5pt solid #000', paddingBottom: '1px' }}>
         <div>
           <span style={{ fontWeight: 700 }}>{numero}. </span>
-          <span style={{ fontWeight: 700, textTransform: 'uppercase', fontSize: '12.5px' }}>{med.principioAtivo || med.nomeDigitado}</span>
+          <span style={{ fontWeight: 700, textTransform: 'uppercase', fontSize: '12.5px' }}>{nomeNaReceita(med)}</span>
           {med.formaFarmaceutica && <span> — {med.formaFarmaceutica}</span>}
           {indicacao && <span style={{ fontSize: '10px' }}> ({indicacao})</span>}
         </div>

@@ -7,6 +7,8 @@ import { dosesDe } from '../../data/buscaPrescricao';
 import { REGRAS_MODELO, seloCurto } from '../../data/regrasReceita';
 import { infoDoMedicamento } from '../../utils/agruparReceita';
 import { quantidadeCalculada } from '../../utils/quantidade';
+import { nomeComercialDaDose } from '../../utils/nomeNaReceita';
+import { nomeNaReceita } from '../../utils/nomeNaReceita';
 
 const DURACOES = ['7 dias', '10 dias', '14 dias', '30 dias', '60 dias', '90 dias', 'Uso contínuo'];
 
@@ -47,6 +49,10 @@ function ItemReceitaLinha({ id, index, onGerarIA }: { id: string; index: number;
     atualizar({
       apresentacao: i,
       principioAtivo: nova.principioAtivo,
+      // Prescrito pela marca: continua a marca, só muda a concentração.
+      ...(med.nomeComercial?.trim() && catalogo
+        ? { nomeComercial: nomeComercialDaDose(med.nomeComercial.replace(/\s+\d.*$/, ''), nova.principioAtivo) }
+        : {}),
       formaFarmaceutica: nova.formaFarmaceutica,
       ...(med.posologia === anterior.posologia ? { posologia: nova.posologia } : {}),
       ...(med.quantidade === anterior.quantidade ? { quantidade: nova.quantidade } : {}),
@@ -93,8 +99,11 @@ function ItemReceitaLinha({ id, index, onGerarIA }: { id: string; index: number;
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="font-bold text-sm text-gray-900 uppercase tracking-tight">
-              {med.principioAtivo || med.nomeDigitado || 'Sem nome'}
+              {nomeNaReceita(med) || 'Sem nome'}
             </span>
+            {med.nomeComercial?.trim() && med.principioAtivo && (
+              <span className="text-xs text-gray-500 normal-case">({med.principioAtivo})</span>
+            )}
             {selo && (
               <span
                 title={info.motivo || 'Nome fora da tabela de controle — confira se é controlado ou antimicrobiano.'}
@@ -243,7 +252,11 @@ function ItemReceitaLinha({ id, index, onGerarIA }: { id: string; index: number;
           {detalhes && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-dashed border-gray-200">
               <label className="sm:col-span-2 text-[11px] font-bold uppercase text-gray-500">
-                Nome impresso (DCB + concentração)
+                Nome comercial (sai impresso no lugar da DCB · vazio = imprime a DCB)
+                <input value={med.nomeComercial ?? ''} onChange={(e) => atualizar({ nomeComercial: e.target.value })} placeholder="Ex.: Cozaar 50mg" className={`${campoCls} mt-1 font-normal normal-case`} />
+              </label>
+              <label className="sm:col-span-2 text-[11px] font-bold uppercase text-gray-500">
+                Princípio ativo (DCB + concentração)
                 <input value={med.principioAtivo} onChange={(e) => atualizar({ principioAtivo: e.target.value })} className={`${campoCls} mt-1 font-normal normal-case`} />
               </label>
               <label className="text-[11px] font-bold uppercase text-gray-500">

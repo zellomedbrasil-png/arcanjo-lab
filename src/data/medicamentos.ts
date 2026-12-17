@@ -8,7 +8,8 @@
 //      `tipoRecomendado`, `motivoEspecial` e `regra` são recalculados por classificar().
 //   2. Todo medicamento tem `marcaReferencia` — o nome comercial mais reconhecido
 //      no Brasil. Serve para busca ("Cozaar" acha losartana) e para orientar o
-//      paciente na farmácia. NÃO vai impresso (imprime `principioAtivo`, Lei 9.787/99).
+//      paciente na farmácia. Por padrão imprime `principioAtivo`; se o médico buscou
+//      pela marca, o item guarda `nomeComercial` e sai impresso pela marca.
 //   3. `gratuito` é atribuição MANUAL e vale só para a dose em que aparece:
 //      FP conferido no "Elenco de Medicamentos e Insumos" do Programa Farmácia
 //      Popular (Ministério da Saúde, atualizado em 31/08/2026); CBAF/CEAF pela

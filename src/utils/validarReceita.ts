@@ -7,6 +7,7 @@ import { pendenciasPrescritor, type Prescritor } from '../config/prescritor';
 import { lerQuantidade } from './porExtenso';
 import { diasCobertos, ehUsoContinuo } from './quantidade';
 import { infoDoMedicamento, itemNaoCabeNaVia, type DocumentoReceita } from './agruparReceita';
+import { nomeNaReceita } from './nomeNaReceita';
 
 export interface Pendencia {
   nivel: 'bloqueio' | 'aviso';
@@ -34,7 +35,7 @@ export function duracaoEmDias(duracao: string): number | null {
   return n * 30;
 }
 
-const nomeMed = (m: MedicamentoReceita) => (m.principioAtivo || m.nomeDigitado).trim();
+const nomeMed = (m: MedicamentoReceita) => nomeNaReceita(m).trim();
 const POSOLOGIA_VAGA = /conforme orienta|a crit[eé]rio|uso conforme|s\/n$|^se necess[aá]rio$/i;
 
 /** Regras por item que valem em receita de 2 vias (antimicrobiano e controle especial). */

@@ -55,6 +55,7 @@ export default function AbaTextoIA({
       .map((m) => ({
         nomeDigitado: m.nomeOriginal || m.principioAtivo,
         principioAtivo: m.principioAtivo,
+        nomeComercial: m.nomeComercial,
         formaFarmaceutica: m.formaFarmaceutica,
         uso: m.uso,
         posologia: m.posologia,

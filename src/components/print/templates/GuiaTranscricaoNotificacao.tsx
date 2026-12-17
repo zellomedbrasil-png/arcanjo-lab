@@ -60,6 +60,7 @@ export default function GuiaTranscricaoNotificacao({ med, info }: { med: Medicam
       {campo('CPF', pacienteSemCpf && !pacienteCpf ? 'Não possui' : pacienteCpf)}
       {campo('Endereço', endereco)}
       {campo('Medicamento (DCB)', <strong style={{ textTransform: 'uppercase' }}>{med.principioAtivo || med.nomeDigitado}</strong>)}
+      {med.nomeComercial?.trim() && campo('Nome comercial prescrito', <strong style={{ textTransform: 'uppercase' }}>{med.nomeComercial}</strong>)}
       {campo('Forma farmacêutica', med.formaFarmaceutica)}
       {campo('Quantidade', med.quantidade ? quantidadeComExtenso(med.quantidade) : '')}
       {campo('Posologia', <span dangerouslySetInnerHTML={{ __html: renderMarkdown(med.posologia) }} />)}

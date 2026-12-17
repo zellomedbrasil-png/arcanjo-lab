@@ -13,6 +13,17 @@ function auditar(nome: string, uso: string, tipoIA: TipoRecomendado, motivoIA: s
   return { tipoRecomendado, motivoEspecial: tipoRecomendado === 'ESPECIAL' ? info.motivo : '' };
 }
 
+/**
+ * Marca devolvida pela IA só vale se veio do que o médico digitou: evita a IA
+ * "inventar" marca para quem prescreveu pelo genérico.
+ */
+function marcaDigitada(marca: string | undefined, digitado: string): string {
+  const m = (marca || '').trim();
+  const sem = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const primeira = sem(m).split(/[^a-z0-9]+/).find(Boolean);
+  return primeira && sem(digitado).includes(primeira) ? m : '';
+}
+
 const SYSTEM_PROMPT = `Atue como um Mecanismo Avançado de Prescrição Médica Inteligente. Sua função é converter entradas rápidas e desestruturadas em receitas médicas de alta precisão, focando em autonomia clínica e velocidade. Siga estas diretrizes funcionais:
 
 1. Processamento Inteligente: Converta abreviações e termos coloquiais em nomenclatura técnica farmacológica correta, expandindo posologias (ex: '1cp 12/12h' vira 'Tomar 01 comprimido por via oral de 12 em 12 horas').
@@ -20,10 +31,12 @@ const SYSTEM_PROMPT = `Atue como um Mecanismo Avançado de Prescrição Médica 
 3. Autonomia de Decisão: Caso seja fornecido apenas o diagnóstico ou a classe terapêutica, sugira a melhor opção de fármaco baseada em diretrizes atuais, incluindo dose padrão e duração do tratamento para validação médica.
 4. Verificação de Segurança: A indicação deve expressar em poucas palavras a função básica do medicamento (ex: "Para controle da pressão", "Para gastrite"). Não coloque alertas longos ou interações medicamentosas nas observações do impresso.
 5. Identificação de Suplementos e Fitoterápicos: Identifique corretamente fitoterápicos, suplementos alimentares, polivitamínicos e minerais comuns no Brasil (ex: 'Renovi B Plus', 'Lavitan', 'Centrum', 'Addera D3', etc.). NUNCA invente ou mapeie um suplemento ou vitamina para um medicamento de outra classe (por exemplo, jamais mapeie 'Renovi B Plus' ou qualquer vitamina B para o anti-hipertensivo 'Enalapril + Hidroclorotiazida'). Se o termo fornecido for um suplemento existente, preserve seu nome correto (ex: 'Renovi B Plus') e preencha as chaves com sua posologia usual e classifique como SIMPLES. Se o nome não for reconhecido, em vez de inventar, retorne erro informando que o medicamento não foi identificado.
+6. Nome Comercial: Se o médico digitou o NOME COMERCIAL (marca) do medicamento (ex: 'Cozaar', 'Glifage XR', 'Rivotril', 'Puran T4'), NUNCA troque pelo genérico no nome prescrito: devolva a marca em "nomeComercial" exatamente como o médico escreveu, com a concentração (ex: 'Cozaar 50mg'), e o princípio ativo correspondente em "principioAtivo" (usado só para classificação). Se digitou o nome genérico/DCB, deixe "nomeComercial" vazio.
 
 Dado o nome do medicamento ou diagnóstico/classe, retorne APENAS um JSON válido (sem markdown fora do JSON, sem explicações adicionais) com as seguintes chaves:
 {
   "principioAtivo": "Nome do princípio ativo + dosagem padrão (ex: Losartana Potássica 50mg)",
+  "nomeComercial": "Marca + concentração SOMENTE se o médico digitou o nome comercial (ex: Cozaar 50mg); vazio se digitou o genérico",
   "formaFarmaceutica": "Forma farmacêutica correta e usual (ex: Comprimidos revestidos, Cápsulas gastrorresistentes, Gotas, Aerossol nasal)",
   "uso": "Uso oral, Uso sublingual, Uso tópico, Uso nasal, Uso ocular, Uso inalatório, Uso vaginal, Uso retal, etc. (use nomenclaturas específicas compreensíveis para o paciente, não use a classificação genérica 'Uso Interno/Externo')",
   "posologia": "Instrução de administração formatada conforme as diretrizes (ex: 'Tomar **01 comprimido** por via oral de 12 em 12 horas.'). Utilize negrito para o fármaco/dosagem e listas se necessário.",
@@ -43,6 +56,7 @@ const BATCH_SYSTEM_PROMPT = `Atue como um Mecanismo Avançado de Prescrição M�
 3. Autonomia de Decisão: Caso seja fornecido apenas o diagnóstico ou a classe terapêutica, sugira de 1 a 3 das melhores opções de fármacos baseadas em diretrizes atuais, incluindo doses padrão e duração do tratamento para validação médica.
 4. Verificação de Segurança: A indicação deve expressar em poucas palavras a função básica do medicamento (ex: "Para controle da pressão", "Para gastrite"). Não coloque alertas longos ou interações medicamentosas nas observações de cada item (esses alertas devem ir apenas no array global "alertas" para visualização na tela do médico).
 5. Identificação de Suplementos e Fitoterápicos: Identifique corretamente fitoterápicos, suplementos alimentares, polivitamínicos e minerais comuns no Brasil (ex: 'Renovi B Plus', 'Lavitan', 'Centrum', 'Addera D3', etc.). NUNCA invente ou mapeie um suplemento ou vitamina para um medicamento de outra classe (por exemplo, jamais mapeie 'Renovi B Plus' ou qualquer vitamina B para o anti-hipertensivo 'Enalapril + Hidroclorotiazida'). Se o termo fornecido na lista for um suplemento ou vitamina existente, preserve seu nome correto (ex: 'Renovi B Plus') e classifique como SIMPLES. Se o item não puder ser identificado, em vez de inventar, utilize o nome digitado, classifique como SIMPLES e preencha as chaves com 'Não identificado'.
+6. Nome Comercial: Se o médico digitou o NOME COMERCIAL (marca) do medicamento (ex: 'Cozaar', 'Glifage XR', 'Rivotril', 'Puran T4'), NUNCA troque pelo genérico no nome prescrito: devolva a marca em "nomeComercial" exatamente como o médico escreveu, com a concentração (ex: 'Cozaar 50mg'), e o princípio ativo correspondente em "principioAtivo" (usado só para classificação). Se digitou o nome genérico/DCB, deixe "nomeComercial" vazio.
 
 Mapeie a lista de medicamentos, diagnósticos ou classes terapêuticas fornecida e retorne APENAS um JSON válido contendo a análise completa de cada item, interações e riscos.
 
@@ -52,6 +66,7 @@ FORMATO DO JSON:
     {
       "nomeOriginal": "nome exatamente como digitado pelo médico (ou o diagnóstico/classe caso tenha sido o termo de entrada)",
       "principioAtivo": "Nome do princípio ativo expandido + dosagem (ex: Omeprazol 20mg)",
+      "nomeComercial": "Marca + concentração SOMENTE se o médico digitou o nome comercial (ex: Losec 20mg); vazio se digitou o genérico ou um diagnóstico/classe",
       "formaFarmaceutica": "Forma farmacêutica completa no padrão nacional",
       "uso": "Uso oral, Uso sublingual, Uso tópico, Uso nasal, Uso ocular, Uso inalatório, Uso vaginal, Uso retal, etc. (use nomenclaturas específicas compreensíveis para o paciente, não use a classificação genérica 'Uso Interno/Externo')",
       "posologia": "Instrução detalhada ao paciente, formatada com negritos e listas conforme as diretrizes (ex: 'Tomar **01 comprimido** por via oral ao dia...').",
@@ -76,6 +91,7 @@ REGRAS DE CONFORMIDADE:
 
 interface GeminiMedResponse {
   principioAtivo: string;
+  nomeComercial?: string;
   formaFarmaceutica: string;
   uso: string;
   posologia: string;
@@ -90,6 +106,7 @@ interface GeminiMedResponse {
 interface GeminiBatchMedItem {
   nomeOriginal: string;
   principioAtivo: string;
+  nomeComercial?: string;
   formaFarmaceutica: string;
   uso: string;
   posologia: string;
@@ -109,6 +126,7 @@ interface GeminiBatchResponse {
 export interface MedProcessado {
   nomeOriginal: string;
   principioAtivo: string;
+  nomeComercial?: string;
   formaFarmaceutica: string;
   uso: string;
   posologia: string;
@@ -155,6 +173,7 @@ export async function gerarPosologia(
 
   return {
     principioAtivo: principioFinal,
+    nomeComercial: marcaDigitada(parsed.nomeComercial, nomeMedicamento),
     formaFarmaceutica: parsed.formaFarmaceutica || '',
     uso: parsed.uso || 'Uso oral',
     posologia: parsed.posologia || '',
@@ -199,6 +218,7 @@ export async function processarListaMedicamentos(
     return {
       nomeOriginal: m.nomeOriginal || '',
       principioAtivo: principioFinal,
+      nomeComercial: marcaDigitada(m.nomeComercial, m.nomeOriginal || ''),
       formaFarmaceutica: m.formaFarmaceutica || '',
       uso: m.uso || 'Uso oral',
       posologia: m.posologia || '',

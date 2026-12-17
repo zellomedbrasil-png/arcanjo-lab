@@ -8,6 +8,7 @@ import { MEDICAMENTOS, normalizar, getMedicamento, type InfoGratuito, type Medic
 import { PROTOCOLOS, type ItemProtocolo, type ProtocoloQueixa } from './protocolos';
 import type { MedicamentoReceita } from '../store/useReceitaStore';
 import type { ItemSalvo, ModeloReceita } from '../store/useAtalhosReceitaStore';
+import { nomeComercialDaDose } from '../utils/nomeNaReceita';
 
 // ─── Apresentações ──────────────────────────────────────────────────────────
 
@@ -62,11 +63,13 @@ export function canaisGratuitos(med: MedicamentoDef): Set<NonNullable<OpcaoDose[
 }
 
 /** Item pronto para entrar na receita a partir do catálogo. */
-export function itemDoCatalogo(med: MedicamentoDef, dose = 0): Omit<Partial<MedicamentoReceita>, 'id'> {
+export function itemDoCatalogo(med: MedicamentoDef, dose = 0, marca = ''): Omit<Partial<MedicamentoReceita>, 'id'> {
   const d = dosesDe(med)[dose] ?? dosesDe(med)[0];
   return {
     nomeDigitado: med.nome,
     principioAtivo: d.principioAtivo,
+    // Buscou pela marca ("Cozaar"): prescreve pela marca, não troca pelo genérico.
+    nomeComercial: marca ? nomeComercialDaDose(marca, d.principioAtivo) : '',
     formaFarmaceutica: d.formaFarmaceutica,
     uso: med.uso,
     posologia: d.posologia,
@@ -137,9 +140,21 @@ const INDICE_PROTOCOLOS: EntradaProtocolo[] = PROTOCOLOS.map((protocolo) => ({
 // ─── Busca ──────────────────────────────────────────────────────────────────
 
 export type ResultadoBusca =
-  | { tipo: 'MED'; chave: string; med: MedicamentoDef; dose: number; score: number }
+  | { tipo: 'MED'; chave: string; med: MedicamentoDef; dose: number; score: number; marca?: string }
   | { tipo: 'PROTOCOLO'; chave: string; protocolo: ProtocoloQueixa; score: number }
   | { tipo: 'MODELO'; chave: string; modelo: ModeloReceita; score: number };
+
+/**
+ * Marca do catálogo quando o médico buscou pelo nome comercial ("cozaar" → "Cozaar";
+ * "alenia" em "Symbicort / Alenia" → "Alenia"). Vazio se digitou o genérico.
+ */
+function marcaDigitada(tokens: string[], e: EntradaMed): string {
+  const casaNome = (t: string) => e.nome.startsWith(t) || e.palavrasNome.some((p) => p.startsWith(t)) || e.palavrasPrincipio.some((p) => p.startsWith(t));
+  const daMarca = tokens.filter((t) => !casaNome(t));
+  if (!daMarca.length || /gen[eé]rico/i.test(e.med.marcaReferencia)) return '';
+  const opcoes = e.med.marcaReferencia.split('/').map((m) => m.trim()).filter(Boolean);
+  return opcoes.find((m) => daMarca.every((t) => palavras(m).some((p) => p.startsWith(t)))) ?? '';
+}
 
 function pontuarToken(token: string, e: EntradaMed): number {
   if (e.nome.startsWith(token)) return 100;
@@ -199,7 +214,7 @@ export function buscarPrescricao(
         score += 25;
         if (!numeros.length) dose = Number(fav.split('|')[1]) || 0;
       }
-      resultados.push({ tipo: 'MED', chave: `med:${e.med.id}`, med: e.med, dose, score });
+      resultados.push({ tipo: 'MED', chave: `med:${e.med.id}`, med: e.med, dose, score, marca: marcaDigitada(texto, e) });
     }
 
     for (const e of INDICE_PROTOCOLOS) {

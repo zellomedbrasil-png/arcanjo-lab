@@ -17,6 +17,12 @@ export interface MedicamentoReceita {
   id: string;
   nomeDigitado: string;
   principioAtivo: string;
+  /**
+   * Nome comercial + concentração quando o médico prescreveu pela marca
+   * ("Cozaar 50mg"). Sai impresso no lugar do princípio ativo; vazio = imprime a DCB.
+   * A classificação regulatória continua pelo `principioAtivo`.
+   */
+  nomeComercial?: string;
   formaFarmaceutica: string;
   posologia: string;
   quantidade: string;

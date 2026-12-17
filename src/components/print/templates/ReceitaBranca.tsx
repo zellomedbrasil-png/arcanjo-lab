@@ -1,6 +1,7 @@
 import { useReceitaStore, type MedicamentoReceita } from '../../../store/useReceitaStore';
 import { renderMarkdown } from '../../../utils/markdown';
 import { enderecoCompleto, registroConselho, usePrescritorStore } from '../../../config/prescritor';
+import { nomeNaReceita } from '../../../utils/nomeNaReceita';
 
 export default function ReceitaBranca({ medicamentosOverride, textoLivre }: { medicamentosOverride?: MedicamentoReceita[]; textoLivre?: string } = {}) {
   // Seletores por campo: na prévia A4 ao vivo, os medicamentos chegam por prop
@@ -182,7 +183,7 @@ export default function ReceitaBranca({ medicamentosOverride, textoLivre }: { me
           <div className="flex items-baseline gap-3 justify-between mb-0.5">
             <div>
               <p className={`font-bold ${cfg.titleSize} text-gray-900 uppercase`}>
-                {med.principioAtivo || med.nomeDigitado}
+                {nomeNaReceita(med)}
               </p>
               <div className="flex gap-2 items-center ml-0.5 mt-0.5 flex-wrap">
                 {med.formaFarmaceutica && (

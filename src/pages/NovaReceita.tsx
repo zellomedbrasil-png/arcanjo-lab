@@ -218,7 +218,7 @@ export default function NovaReceita() {
     if (aviso) toast.success(aviso);
   };
 
-  const prescreverDoCatalogo = (med: MedicamentoDef, dose: number) => adicionarItens([itemDoCatalogo(med, dose)]);
+  const prescreverDoCatalogo = (med: MedicamentoDef, dose: number, marca = '') => adicionarItens([itemDoCatalogo(med, dose, marca)]);
 
   const aplicarProtocolo = (p: ProtocoloQueixa, v: VersaoProtocolo) =>
     adicionarItens(itensDoProtocolo(v.medicamentos), `Protocolo "${p.queixa}" aplicado — revise doses e quantidades.`);
@@ -229,7 +229,7 @@ export default function NovaReceita() {
   const repetirUltima = () => ultimaReceita && adicionarItens(itensSalvos(ultimaReceita.itens), `Receita de ${ultimaReceita.data} repetida.`);
 
   const escolherDaBarra = (r: ResultadoBusca, opcoes: { dose: number; versao: 'padraoOuro' | 'acessivel' }) => {
-    if (r.tipo === 'MED') prescreverDoCatalogo(r.med, opcoes.dose);
+    if (r.tipo === 'MED') prescreverDoCatalogo(r.med, opcoes.dose, r.marca);
     else if (r.tipo === 'PROTOCOLO') aplicarProtocolo(r.protocolo, (opcoes.versao === 'acessivel' && r.protocolo.acessivel) || r.protocolo.padraoOuro);
     else aplicarModelo(r.modelo);
   };
@@ -604,7 +604,7 @@ export default function NovaReceita() {
                             <span>
                               <span className="font-semibold">{nomeDocumento(d)}</span>
                               {!notif && (
-                                <span className="text-gray-500"> — {d.medicamentos.map((m) => (m.nomeDigitado || m.principioAtivo).replace(/\s+\d.*$/, '')).join(', ')}</span>
+                                <span className="text-gray-500"> — {d.medicamentos.map((m) => ((m.nomeComercial || '').trim() || m.nomeDigitado || m.principioAtivo).replace(/\s+\d.*$/, '')).join(', ')}</span>
                               )}
                             </span>
                           </li>
