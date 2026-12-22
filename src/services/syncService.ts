@@ -87,6 +87,12 @@ export class SyncService {
   private roomId: string;
   private instanceId = randomId();
   private sseSource: EventSource | null = null;
+  // Ponte pelo próprio site (/api/relay): o navegador fala só com o domínio do
+  // Arcanjo.Lab e o servidor da Vercel fala com o ntfy.sh. Escapa de rede que
+  // bloqueia o ntfy.sh e do limite de mensagens por endereço de internet (429).
+  private relaySource: EventSource | null = null;
+  private relayReconnectTimer: number | null = null;
+  private relayAlive = false;
   private supabaseChannel: ReturnType<typeof supabase.channel> | null = null;
   private supabaseJoined = false;
   private seenIds: string[] = [];
@@ -115,6 +121,15 @@ export class SyncService {
     return `https://ntfy.sh/arcanjo-lab-room-${this.roomId}`;
   }
 
+  private get relayUrl() {
+    return `/api/relay?room=${encodeURIComponent(this.roomId)}`;
+  }
+
+  /** A ponte só existe no site publicado (no `vite dev` não há /api). */
+  private get relayAvailable() {
+    return !import.meta.env.DEV;
+  }
+
   /**
    * Inscreve nos dois transportes e escuta mensagens da sala.
    */
@@ -124,6 +139,7 @@ export class SyncService {
     this.closed = false;
 
     this.startSupabase();
+    this.startRelay();
     this.startNtfy();
 
     return () => this.close();
@@ -194,17 +210,7 @@ export class SyncService {
       this.sseFailures = 0;
     };
 
-    this.sseSource.onmessage = (event) => {
-      try {
-        const rawData = JSON.parse(event.data);
-        if (rawData.event === 'message' && rawData.message) {
-          const parsedMsg = JSON.parse(rawData.message) as SyncMessage;
-          this.handleIncoming(parsedMsg, 'ntfy');
-        }
-      } catch (err) {
-        console.error('[SyncService] Error parsing ntfy.sh message:', err);
-      }
-    };
+    this.sseSource.onmessage = (event) => this.parseNtfyEvent(event.data);
 
     this.sseSource.onerror = () => {
       // O EventSource reconecta sozinho em erros transitórios.
@@ -216,11 +222,78 @@ export class SyncService {
         // Só declara "conexão perdida" após várias falhas seguidas sem reconectar
         // — um fechamento isolado é rotina do ntfy.sh e a reconexão é silenciosa.
         // Assim o selo do celular não pisca laranja ("desconectado") a cada blip.
-        if (this.sseFailures >= SyncService.SSE_FAILURE_GRACE && !this.supabaseJoined && this.onErrorCb) {
+        if (this.sseFailures >= SyncService.SSE_FAILURE_GRACE && !this.supabaseJoined && !this.relayAlive && this.onErrorCb) {
           this.onErrorCb(new Error('Conexão de sincronização perdida. Reconectando...'));
         }
       }
     };
+  }
+
+  private parseNtfyEvent(data: string) {
+    try {
+      const rawData = JSON.parse(data);
+      if (rawData.event === 'message' && rawData.message) {
+        const parsedMsg = JSON.parse(rawData.message) as SyncMessage;
+        this.handleIncoming(parsedMsg, 'ntfy');
+      }
+    } catch (err) {
+      console.error('[SyncService] Error parsing ntfy.sh message:', err);
+    }
+  }
+
+  private startRelay() {
+    if (this.closed || !this.relayAvailable) return;
+    try {
+      this.relaySource = new EventSource(this.relayUrl);
+    } catch (err) {
+      console.warn('[SyncService] Falha ao abrir a ponte /api/relay:', err);
+      this.scheduleRelayReconnect();
+      return;
+    }
+    this.relaySource.onopen = () => {
+      this.relayAlive = true;
+      console.log('[SyncService] Ponte /api/relay conectada');
+    };
+    this.relaySource.onmessage = (event) => this.parseNtfyEvent(event.data);
+    this.relaySource.onerror = () => {
+      // O servidor fecha o stream de tempos em tempos (limite de duração da
+      // função); o EventSource reabre sozinho. Só refazemos se fechou de vez.
+      if (this.relaySource?.readyState === EventSource.CLOSED) {
+        this.relayAlive = false;
+        this.scheduleRelayReconnect();
+      }
+    };
+  }
+
+  private scheduleRelayReconnect() {
+    if (this.closed || this.relayReconnectTimer !== null) return;
+    this.relayReconnectTimer = window.setTimeout(() => {
+      this.relayReconnectTimer = null;
+      if (this.relaySource) {
+        this.relaySource.close();
+        this.relaySource = null;
+      }
+      this.startRelay();
+    }, 3000);
+  }
+
+  /** POST com limite de tempo — resolve true/false, nunca fica pendurado. */
+  private postWithTimeout(url: string, body: string, onStatus?: (status: number) => void): Promise<boolean> {
+    const ac = new AbortController();
+    const abortTimer = setTimeout(() => ac.abort(), PUBLISH_TIMEOUT_MS);
+    return withTimeout(
+      fetch(url, { method: 'POST', body, signal: ac.signal })
+        .then((response) => {
+          onStatus?.(response.status);
+          return response.ok;
+        })
+        .catch((err: unknown) => {
+          console.warn(`[SyncService] POST ${url.startsWith('/') ? '/api/relay' : 'ntfy.sh'} falhou:`, err);
+          return false;
+        })
+        .finally(() => clearTimeout(abortTimer)),
+      PUBLISH_TIMEOUT_MS,
+    );
   }
 
   private scheduleNtfyReconnect() {
@@ -275,34 +348,27 @@ export class SyncService {
       );
     }
 
-    // 2) ntfy.sh — ponte entre lados em transportes diferentes. PULA durante o
-    //    cooldown de 429: continuar batendo só prolonga o bloqueio do relay.
-    if (Date.now() >= this.ntfyCooldownUntil) {
-      const ac = new AbortController();
-      const abortTimer = setTimeout(() => ac.abort(), PUBLISH_TIMEOUT_MS);
-      attempts.push(
-        withTimeout(
-          fetch(this.ntfyTopicUrl, { method: 'POST', body, signal: ac.signal })
-            .then((response) => {
-              if (response.status === 429) {
-                // Rate-limited: entra em cooldown para o limite resetar.
-                this.ntfyCooldownUntil = Date.now() + SyncService.NTFY_COOLDOWN_MS;
-                console.warn('[SyncService] ntfy.sh 429 — pausando envios por 60s para o limite resetar.');
-                return false;
-              }
-              return response.ok;
-            })
-            .catch((err: unknown) => {
-              console.error('[SyncService] ntfy.sh publish falhou:', err);
-              return false;
-            })
-            .finally(() => clearTimeout(abortTimer)),
-          PUBLISH_TIMEOUT_MS,
-        ),
-      );
-    } else {
-      console.warn('[SyncService] ntfy.sh em cooldown de rate-limit — envio pulado.');
-    }
+    // 2) ntfy.sh — primeiro pela ponte do site (/api/relay); só se ela falhar,
+    //    direto do navegador. Direto, o ntfy.sh conta o limite pelo endereço da
+    //    clínica e pode estar bloqueado na rede; pela ponte, não.
+    attempts.push(
+      (async () => {
+        if (this.relayAvailable) {
+          const viaRelay = await this.postWithTimeout(this.relayUrl, body);
+          if (viaRelay) return true;
+        }
+        if (Date.now() < this.ntfyCooldownUntil) {
+          console.warn('[SyncService] ntfy.sh em cooldown de rate-limit — envio direto pulado.');
+          return false;
+        }
+        return this.postWithTimeout(this.ntfyTopicUrl, body, (status) => {
+          if (status === 429) {
+            this.ntfyCooldownUntil = Date.now() + SyncService.NTFY_COOLDOWN_MS;
+            console.warn('[SyncService] ntfy.sh 429 — pausando envios diretos por 60s.');
+          }
+        });
+      })(),
+    );
 
     if (attempts.length === 0) return false;
     const results = await Promise.all(attempts);
@@ -319,6 +385,15 @@ export class SyncService {
       this.sseSource.close();
       this.sseSource = null;
     }
+    if (this.relayReconnectTimer !== null) {
+      clearTimeout(this.relayReconnectTimer);
+      this.relayReconnectTimer = null;
+    }
+    if (this.relaySource) {
+      this.relaySource.close();
+      this.relaySource = null;
+    }
+    this.relayAlive = false;
     if (this.supabaseChannel) {
       supabase.removeChannel(this.supabaseChannel);
       this.supabaseChannel = null;
