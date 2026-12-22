@@ -467,7 +467,7 @@ export default function GravadorMobile() {
         if (recordingId) {
           patchVault(recordingId, mirrored
             ? { status: 'sent', transcript: clean, error: undefined }
-            : { status: 'failed', transcript: clean, error: 'Transcrito, mas não chegou ao computador. Use "Enviar p/ Queixa" ou Reenviar.' });
+            : { status: 'failed', transcript: clean, error: 'Transcrito, mas ainda não chegou ao computador. O texto está salvo e será reenviado sozinho assim que o computador responder.' });
         }
       } else {
         if (recordingId) patchVault(recordingId, { status: 'failed', error: 'Nenhuma fala detectada.' });
@@ -509,10 +509,66 @@ export default function GravadorMobile() {
     }
   };
 
+  // Entrega ao computador um texto já transcrito e atualiza o selo da gravação.
+  const entregarTexto = async (recId: string, text: string): Promise<boolean> => {
+    if (!syncServiceRef.current) return false;
+    const ok = await syncServiceRef.current.publish({
+      type: 'TRANSCRIPTION_RESULT',
+      payload: { text, dedupeKey: transcriptDedupeKey(text) },
+    });
+    if (ok) {
+      setLastMirrored(true);
+      patchVault(recId, { status: 'sent', error: undefined });
+    }
+    return ok;
+  };
+
+  // REENVIO AUTOMÁTICO: gravação transcrita que não chegou ao computador é
+  // reentregue sozinha — na hora em que o computador responde (pareou de novo)
+  // e depois a cada 20s. O médico não precisa ficar tocando em "Reenviar".
+  // O desktop deduplica pelo dedupeKey, então reentregar nunca duplica o texto.
+  const savedRef = useRef<StoredRecording[]>([]);
+  useEffect(() => { savedRef.current = savedRecordings; }, [savedRecordings]);
+  const flushingRef = useRef(false);
+  const reentregarPendentes = async () => {
+    if (flushingRef.current || transcribingRef.current) return;
+    const pendentes = savedRef.current.filter((r) => r.status === 'failed' && r.transcript?.trim());
+    if (!pendentes.length) return;
+    flushingRef.current = true;
+    try {
+      for (const rec of pendentes) {
+        const ok = await entregarTexto(rec.id, rec.transcript!.trim());
+        if (ok) toast.success(`Texto de ${rec.patientName || 'consulta sem paciente'} entregue ao computador.`);
+        else break; // relay fora do ar ou em pausa — tenta de novo no próximo ciclo
+      }
+    } finally {
+      flushingRef.current = false;
+    }
+  };
+  useEffect(() => {
+    if (connected) void reentregarPendentes();
+    const timer = window.setInterval(() => { void reentregarPendentes(); }, 20_000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [connected]);
+
   // Reenvia uma gravação guardada: retranscreve o áudio salvo e espelha de novo.
   const handleResend = async (rec: StoredRecording) => {
     // Guard síncrono via ref — não depende do estado (que podia estar defasado).
     if (isRecording || transcribingRef.current || resendingId) return;
+    // Já transcrito: só falta chegar ao computador. Reentrega o TEXTO — não gasta
+    // outra transcrição (lenta e sujeita a cota) para um áudio que já virou texto.
+    if (rec.transcript?.trim()) {
+      setResendingId(rec.id);
+      try {
+        const ok = await entregarTexto(rec.id, rec.transcript.trim());
+        if (ok) toast.success('Texto entregue ao computador!');
+        else toast.error('O computador ainda não respondeu. Vou tentar de novo sozinho a cada poucos segundos.');
+      } finally {
+        setResendingId(null);
+      }
+      return;
+    }
     setResendingId(rec.id);
     setError(null);
     await acquireWakeLock();
@@ -787,7 +843,10 @@ export default function GravadorMobile() {
                 sent: { label: 'Enviada', cls: 'bg-emerald-500/15 text-emerald-300' },
                 failed: { label: 'Falhou — reenvie', cls: 'bg-red-500/15 text-red-300' },
               };
-              const meta = statusMeta[rec.status] ?? statusMeta.pending;
+              // Já transcrito e só falta chegar: não é falha, é fila de reenvio automático.
+              const meta = rec.status === 'failed' && rec.transcript?.trim()
+                ? { label: 'Aguardando computador', cls: 'bg-amber-500/15 text-amber-300' }
+                : statusMeta[rec.status] ?? statusMeta.pending;
               return (
                 <div key={rec.id} className="bg-slate-950/60 border border-slate-800 rounded-lg p-2.5 space-y-2">
                   <div className="flex items-center justify-between gap-2">
