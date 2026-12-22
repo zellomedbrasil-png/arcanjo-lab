@@ -437,10 +437,7 @@ async function callGroq(
   modelId: string,
   signal?: AbortSignal
 ): Promise<string> {
-  const apiKey = localStorage.getItem('arcanjo_groq_key') || import.meta.env.VITE_GROQ_API_KEY || '';
-  if (!apiKey) {
-    throw new Error('Chave de API do Groq não configurada.');
-  }
+  const apiKey = localStorage.getItem('arcanjo_groq_key') || '';
 
   const messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }> = [];
   if (params.systemInstruction) {
@@ -455,9 +452,29 @@ async function callGroq(
     max_tokens: MAX_OUTPUT_TOKENS,
   };
 
-  const completion = await groq.chat.completions.create(options, { signal });
-
-  const text = completion.choices[0]?.message?.content || '';
+  let text: string;
+  if (apiKey) {
+    // Chave própria do usuário (Configurações) — chamada direta.
+    const completion = await groq.chat.completions.create(options, { signal });
+    text = completion.choices[0]?.message?.content || '';
+  } else {
+    // Chave do sistema — passa pelo servidor, nunca chega ao navegador.
+    const res = await fetch('/api/groq-chat', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(options),
+      signal,
+    });
+    const data = (await res.json().catch(() => ({}))) as {
+      choices?: Array<{ message?: { content?: string } }>;
+      error?: string | { message?: string };
+    };
+    if (!res.ok) {
+      const msg = typeof data.error === 'string' ? data.error : data.error?.message;
+      throw new Error(`Groq: ${msg || `erro ${res.status}`}`);
+    }
+    text = data.choices?.[0]?.message?.content || '';
+  }
   if (!text.trim()) throw new Error('Groq retornou resposta vazia.');
 
   const m = AI_MODELS.find((m) => m.id === modelId);
@@ -751,8 +768,8 @@ export async function callAI(params: AICallParams, modelId?: string): Promise<st
     } else if (modelMeta.id.includes('gemini') && hasGemini) {
       hasKey = true;
     } else if (modelMeta.provider === 'groq') {
-      hasKey = !!(localStorage.getItem('arcanjo_groq_key') || import.meta.env.VITE_GROQ_API_KEY);
-      keyName = 'Groq';
+      // Groq também tem proxy no servidor (/api/groq-chat).
+      hasKey = true;
     } else if (modelMeta.provider === 'openrouter') {
       hasKey = !!getOpenRouterApiKey();
       keyName = 'OpenRouter';

@@ -22,7 +22,7 @@ export default function Login() {
     }
   }, [isAuthenticated, navigate, from]);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
 
@@ -31,7 +31,7 @@ export default function Login() {
       return;
     }
 
-    const success = login(password);
+    const success = await login(password);
     if (success) {
       navigate(from, { replace: true });
     } else {

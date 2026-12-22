@@ -1,11 +1,9 @@
 import Groq from 'groq-sdk';
 
 export function getGroqApiKey(): string {
-  return (
-    localStorage.getItem('arcanjo_groq_key') ||
-    import.meta.env.VITE_GROQ_API_KEY ||
-    ''
-  );
+  // Só a chave que o próprio usuário colou nas Configurações. A chave do
+  // sistema fica no servidor (/api/groq-chat e /api/groq-transcribe).
+  return localStorage.getItem('arcanjo_groq_key') || '';
 }
 
 // Proxy dinâmico para interceptar propriedades e instanciar o Groq sob demanda com a chave atualizada

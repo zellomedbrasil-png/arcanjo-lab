@@ -330,7 +330,7 @@ export async function transcribeAudioBlob(
   }
 
   // whisper
-  const hasClientKey = !!(localStorage.getItem('arcanjo_groq_key') || import.meta.env.VITE_GROQ_API_KEY);
+  const hasClientKey = !!localStorage.getItem('arcanjo_groq_key');
 
   // Em DEV o proxy /api/groq-transcribe não existe (Vite não roda as edge functions).
   // Com chave client-side, transcreve direto — sem o fetch que falharia e polui o console.
